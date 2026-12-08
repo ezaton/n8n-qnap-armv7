@@ -1,18 +1,19 @@
 name: build-armv7
 
 # Build the armv7 images for QNAP NAS (32 KB kernel page size) on every
-# push / pull request and push them to the GitHub Container Registry.
+# push and push them to the GitHub Container Registry.
 
 on:
   push:
-    branches: [ main, master ]
-  pull_request:
     branches: [ main, master ]
   workflow_dispatch:
 
 permissions:
   contents: read
-  packages: write
+  # NOTE: "packages: write" is intentionally NOT requested here. Forked
+  # repositories cannot grant the packages scope to the GITHUB_TOKEN, which
+  # makes the job fail at "Set up job". GHCR auth is done with a PAT secret
+  # (GHCR_TOKEN) instead; see README.
 
 env:
   REGISTRY: ghcr.io
@@ -36,16 +37,16 @@ jobs:
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ env.IMAGE_OWNER }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          password: ${{ secrets.GHCR_TOKEN }}
 
       # ---- NextCloud (Alpine / musl, built from scratch) -------------------
       - name: Extract NextCloud version
         run: |
-          NC_VER=$(grep -m1 -oP 'NEXTCLOUD_VERSION=\K\d+' nextcloud/Dockerfile || echo 29)
+          NC_VER=$(grep -m1 -oP 'NEXTCLOUD_VERSION=\K\d+(?:\.\d+)*' nextcloud/Dockerfile || echo 35.0.3)
           echo "nextcloud_version=${NC_VER}" >> "$GITHUB_ENV"
 
       - name: Build + push NextCloud armv7
-        if: contains(github.event_name, 'push') || github.event_name == 'workflow_dispatch'
+        if: github.event_name == "push" || github.event_name == "workflow_dispatch"
         uses: docker/buildx-action@v4
         with:
           context: ./nextcloud
@@ -58,11 +59,10 @@ jobs:
 
       # ---- n8n (upstream, native-module rebuild) ---------------------------
       - name: Build + push n8n armv7
-        if: contains(github.event_name, 'push') || github.event_name == 'workflow_dispatch'
+        if: github.event_name == "push" || github.event_name == "workflow_dispatch"
         uses: docker/buildx-action@v4
         with:
           context: .
           platform: linux/arm/v7
           push: true
-          tags: |
-            ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/n8n-armv7:latest
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/n8n-armv7:latest

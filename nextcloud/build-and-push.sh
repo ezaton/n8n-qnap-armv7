@@ -4,7 +4,7 @@
 # Usage:
 #   ./build-and-push.sh [IMAGE_NAME] [TAG] [NEXTCLOUD_VERSION]
 #   e.g.
-#   ./build-and-push.sh nextcloud-armv7 latest 29
+#   ./build-and-push.sh nextcloud-armv7 latest 35.0.3
 #
 # Prerequisites (see README.md):
 #   - Docker installed + your user in the 'docker' group
@@ -14,7 +14,7 @@ set -euo pipefail
 
 IMAGE="${1:-nextcloud-armv7}"
 TAG="${2:-latest}"
-NC_VERSION="${3:-29}"
+NC_VERSION="${3:-35.0.3}"
 REG="${REG:-}"                      # set to your Docker Hub user/org, e.g. ezaton
 if [ -z "${REG}" ]; then
   echo "REG is not set. Set it to your Docker Hub user, e.g."
@@ -29,8 +29,8 @@ echo ">> Building ${FULL} (NextCloud ${NC_VERSION}) for linux/arm/v7"
 # The buildkit container that this driver ships already contains qemu-user
 # static binaries, so cross-compiling to arm/v7 from an x86_64 host works
 # out of the box (no separate qemu-user-static install required).
-docker buildx create --name qnap-armv7 --driver docker-container 2>/dev/null \
-  || docker buildx rm qnap-armv7 2>/dev/null || true
+docker buildx inspect qnap-armv7 >/dev/null 2>&1 \
+  || docker buildx create --name qnap-armv7 --driver docker-container
 docker buildx use qnap-armv7
 docker buildx inspect --bootstrap >/dev/null
 

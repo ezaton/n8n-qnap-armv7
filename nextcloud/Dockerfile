@@ -15,8 +15,8 @@
 FROM php:8.3-fpm-alpine
 
 # ---- build-time arguments ---------------------------------------------------
-ARG NEXTCLOUD_VERSION=29
-ARG NEXTCLOUD_URL="https://download.nextcloud.com/server/releases/${NEXTCLOUD_VERSION}.0.tar.gz"
+ARG NEXTCLOUD_VERSION=35.0.3
+ARG NEXTCLOUD_URL="https://download.nextcloud.com/server/releases/nextcloud-${NEXTCLOUD_VERSION}.tar.bz2"
 ARG TZ=UTC
 ENV TZ=${TZ}
 
@@ -28,6 +28,7 @@ RUN apk add --no-cache \
         sqlite-libs \
         curl \
         gzip \
+        bzip2 \
         ca-certificates \
         su-exec \
         shadow
@@ -44,21 +45,11 @@ RUN apk add --no-cache --virtual .build-deps \
         libwebp-dev \
         icu-dev \
         libzip-dev \
-        postgresql-dev \
     && docker-php-ext-install \
         bz2 \
-        opcache \
-        pdo \
-        pdo_mysql \
-        pdo_pgsql \
-        pgsql \
-        mysqlnd \
-        mbstring \
-        xml \
-        dom \
-        zip \
         gd \
         intl \
+        zip \
         bcmath \
     && apk del .build-deps
 
@@ -98,9 +89,9 @@ RUN mkdir -p /var/www/nextcloud
 
 # Download the latest release of the selected major series.
 # To pin a specific release, override with:
-#   --build-arg NEXTCLOUD_URL=https://download.nextcloud.com/server/releases/29.0.4/29.0.4-1.tar.gz
+#   --build-arg NEXTCLOUD_VERSION=35.0.3   (downloads nextcloud-35.0.3.tar.bz2)
 RUN curl -fL "${NEXTCLOUD_URL}" -o /tmp/nc.tar.gz ; \
-    tar -xzf /tmp/nc.tar.gz -C /var/www/nextcloud --strip-components=1 ; \
+    tar -xjf /tmp/nc.tar.gz -C /var/www/nextcloud --strip-components=1 ; \
     rm -f /tmp/nc.tar.gz
 
 # run as www-data with a persistent data volume

@@ -105,7 +105,7 @@ Set your Docker Hub (or other registry) user, then:
 
 ```bash
 chmod +x build-and-push.sh
-REG=ezaton ./build-and-push.sh nextcloud-armv7 latest 29
+REG=ezaton ./build-and-push.sh nextcloud-armv7 latest 35.0.3
 ```
 
 This builds `linux/arm/v7`, pushes `ezaton/nextcloud-armv7:latest`, and prints
@@ -114,7 +114,7 @@ the exact pull command for the QNAP.
 To pin a NextCloud version / release:
 
 ```bash
-REG=ezaton ./build-and-push.sh nextcloud-armv7 29.0.4 29 \
+REG=ezaton ./build-and-push.sh nextcloud-armv7 35.0.3 35.0.3 \
   --build-arg NEXTCLOUD_URL=...   # (edit the Dockerfile ARG for this)
 ```
 
