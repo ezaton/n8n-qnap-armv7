@@ -1,0 +1,119 @@
+# QNAP deployment details for the Alpine NextCloud image
+
+Everything here is specific to running the image from this repo on a QNAP with
+Container Station (TS-231P3 / AL314 / armv7).
+
+## The two docker daemons
+
+| Daemon | Socket | Bridge | Notes |
+|--------|--------|--------|-------|
+| `system-docker` (Container Station) | `/var/run/system-docker.sock` | `docker0` 10.0.5.0/24 | the one to use |
+| user-docker | `/var/run/docker.sock` | `lxcbr0` 10.0.3.0/24, TLS 2376 | not needed here |
+
+Use this client for `system-docker`:
+
+```bash
+DC=/share/CACHEDEV1_DATA/.qpkg/container-station/bin/system-docker
+```
+
+## Default: SQLite (no extra container)
+
+```bash
+DC=/share/CACHEDEV1_DATA/.qpkg/container-station/bin/system-docker
+$DC pull ezaton/nextcloud-armv7:latest
+$DC run -d --name nc \
+  -p 8080:80 \
+  -v /share/CACHEDEV1_DATA/nextcloud_data:/var/www/nextcloud/data \
+  -e NEXTCLOUD_ADMIN_USER=admin \
+  -e NEXTCLOUD_ADMIN_PASSWORD=changeme \
+  -e NEXTCLOUD_TRUSTED_DOMAINS=nc.home.local \
+  ezaton/nextcloud-armv7:latest
+```
+
+## With MariaDB (multi-user)
+
+Add a MariaDB container (Alpine base, also armv7-compatible) and link them:
+
+```bash
+DC=/share/CACHEDEV1_DATA/.qpkg/container-station/bin/system-docker
+
+$DC run -d --name nc-mariadb \
+  -e MARIADB_ROOT_PASSWORD=rootpw \
+  -e MARIADB_DATABASE=nextcloud \
+  -v /share/CACHEDEV1_DATA/mariadb:/var/lib/mysql \
+  mariadb:11.4-alpine
+
+$DC run -d --name nc \
+  -p 8080:80 \
+  -v /share/CACHEDEV1_DATA/nextcloud_data:/var/www/nextcloud/data \
+  -e NEXTCLOUD_ADMIN_USER=admin \
+  -e NEXTCLOUD_ADMIN_PASSWORD=changeme \
+  -e NEXTCLOUD_TRUSTED_DOMAINS=nc.home.local \
+  -e MYSQL_HOST=127.0.0.1 \
+  -e MYSQL_DATABASE=nextcloud \
+  -e MYSQL_USER=nextcloud \
+  -e MYSQL_PASSWORD=nextcloudpw \
+  --link nc-mariadb:maria \
+  ezaton/nextcloud-armv7:latest
+```
+
+> The `--link` puts `maria` on `127.0.0.1`; NextCloud talks MySQL over TCP, so
+> `MYSQL_HOST=127.0.0.1` resolves inside the NextCloud container. If TCP linking
+> is finicky on the QNAP, drop `--link` and use the MariaDB container's assigned
+> `lxcbr0` address from `$DC inspect nc-mariadb`.
+
+## HTTPS (reverse proxy / QNAP web server)
+
+Put nginx in front (QNAP's Web Server, or an `nginx-proxy` container) and add:
+
+```bash
+-e NEXTCLOUD_TRUSTED_DOMAINS=nc.yourdomain.com \
+-e OVERWRITEPROTOCOL=https
+```
+
+Then point your proxy at `http://192.168.0.12:8080`.
+
+## cron / background jobs
+
+Set NextCloud to use webcron or AJAX by default, or switch to the cron daemon:
+
+```bash
+$DC exec nc su-exec www-data php occ systemconfig:set background_job_mode cron
+# (optional) keep the php-fpm process alive so the cron runs:
+#   add a tiny healthcheck that hits /status.php periodically
+```
+
+## Troubleshooting
+
+* **Image won't start / "not page-aligned"** — you built the wrong arch or used
+  a Debian base. Rebuild with `--platform linux/arm/v7` (see
+  `build-and-push.sh`). Confirm with:
+  ```bash
+  $DC exec nc php -v            # should print a musl PHP, not a crash
+  ```
+* **Can't reach the setup wizard** — check logs:
+  ```bash
+  $DC logs nc
+  ```
+* **php-fpm not starting** — confirm the pool config and that `www-data` owns
+  `/var/www/nextcloud`. Restart:
+  ```bash
+  $DC restart nc
+  ```
+* **Permission errors writing data** — the entrypoint `chown`s the data dir on
+  startup; if a volume is owned by another user, fix the host dir ownership to
+  match the container `www-data` (uid 33 here).
+* **Slow on armv7** — the TS-231P3 is a modest CPU; keep the data volume on
+  fast storage and don't over-size `memory_limit`.
+
+## Updating
+
+Rebuild with a newer NextCloud version and re-run. Stop, remove, and recreate
+the container with the same `-v` data volume (your data survives; the image
+change only replaces the app layers).
+
+```bash
+$DC pull ezaton/nextcloud-armv7:latest
+$DC stop nc && $DC rm nc
+$DC run -d --name nc ... <same flags as before> ...
+```

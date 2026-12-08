@@ -1,0 +1,187 @@
+# qnap-nextcloud
+
+A NextCloud Docker image that actually **runs on QNAP NAS** with the Annapurna
+Labs AL314 (armv7) SoC — i.e. the **TS-231P3** and similar (TS-431P3, etc.).
+
+The stock `nextcloud` image on Docker Hub is Debian/glibc based and will **not**
+start on these NAS: its `libc.so.6` is 4 KB aligned and the kernel refuses to
+load it:
+
+```
+sh: error while loading shared libraries: libc.so.6:
+    ELF load command address/offset not page-aligned
+```
+
+This repo builds NextCloud on **Alpine/musl**, which the 32 KB-page kernel loads
+fine. The image is cross-compiled for **`linux/arm/v7`** on a normal x86_64
+machine with Docker **buildx** and then pulled onto the QNAP.
+
+---
+
+## Why Alpine (and not "patch glibc")
+
+The QNAP kernel was compiled with a **32 KB page size**. The Linux ELF loader
+requires each `PT_LOAD` segment's `p_vaddr`/`p_offset` to be aligned to the page
+size. Debian/glibc armhf libraries are aligned to 4 KB, so the loader rejects
+them. Alpine/musl libraries are built so they load on this kernel, so an Alpine
+base sidesteps the whole problem without having to rebuild glibc.
+
+This is the same approach used by the community
+[`jauciu/n8n-qnap-armv7`](https://github.com/jauciu/n8n-qnap-armv7) images
+(32 KB–compatible armv7 builds).
+
+**Verified on the TS-231P3:**
+
+```
+$ system-docker run --rm alpine:3.16 sh -c 'echo ALPINE_WORKS_OK'
+ALPINE_WORKS_OK
+$ system-docker run --rm debian:bookworm-slim sh -c 'ls /'
+sh: error while loading shared libraries: libc.so.6:
+    ELF load command address/offset not page-aligned
+```
+
+---
+
+## What you need to install (on the machine that BUILDS the image)
+
+Build happens on an x86_64 PC with Docker. You need:
+
+* **Docker Engine** (provides the `docker` daemon + CLI)
+* **docker-buildx** (cross-arch builds)
+* **docker-compose-plugin** (optional; only if you use `docker compose`)
+* **qemu-user-static** (only if you use the plain `docker` build driver)
+
+### Ubuntu / Debian — as sudo
+
+```bash
+sudo apt-get update
+sudo apt-get install -y docker-ce docker-ce-cli containerd.io \
+                        docker-buildx docker-compose-plugin
+```
+
+Then add your user to the `docker` group and restart the daemon:
+
+```bash
+sudo usermod -aG docker "$USER"
+sudo systemctl restart docker
+newgrp docker          # or log out / back in
+```
+
+Verify:
+
+```bash
+docker version
+docker buildx version
+docker buildx create --name b1 --driver docker-container --use
+docker buildx inspect --bootstrap   # should print a builder with arm support
+```
+
+### Cross-arch (arm/v7) — do you need qemu?
+
+`buildx` has two relevant drivers:
+
+| Driver | Cross-arch arm/v7 | qemu needed? |
+|--------|-------------------|--------------|
+| `docker-container` (recommended) | ✅ works out of the box | **No** — the buildkit container ships its own qemu-user static binaries |
+| `docker` (default) | works, but slower | **Yes** — `sudo apt-get install -y qemu-user-static` |
+
+**Recommendation:** use the `docker-container` driver (see
+`build-and-push.sh`); it needs no qemu install.
+
+### macOS / Windows
+
+Docker Desktop ships buildx with built-in qemu, so:
+
+```bash
+# no apt needed — just install Docker Desktop, then:
+docker buildx create --name b1 --driver docker-container --use
+```
+
+---
+
+## Build + push
+
+Set your Docker Hub (or other registry) user, then:
+
+```bash
+chmod +x build-and-push.sh
+REG=ezaton ./build-and-push.sh nextcloud-armv7 latest 29
+```
+
+This builds `linux/arm/v7`, pushes `ezaton/nextcloud-armv7:latest`, and prints
+the exact pull command for the QNAP.
+
+To pin a NextCloud version / release:
+
+```bash
+REG=ezaton ./build-and-push.sh nextcloud-armv7 29.0.4 29 \
+  --build-arg NEXTCLOUD_URL=...   # (edit the Dockerfile ARG for this)
+```
+
+(Or set `NEXTCLOUD_VERSION` and, for a specific patch, override the
+`NEXTCLOUD_URL` build-arg in the Dockerfile.)
+
+You can also build via compose:
+
+```bash
+docker compose build --platform linux/arm/v7
+docker compose push
+```
+
+---
+
+## Run on the QNAP
+
+The QNAP's Container Station gives you two daemons. The one used by
+Container Station is `system-docker` (bridge `docker0`, 10.0.5.0/24). Its
+client is:
+
+```
+/share/CACHEDEV1_DATA/.qpkg/container-station/bin/system-docker
+```
+
+Pull and run (using SQLite as the default DB — no extra container needed):
+
+```bash
+DC=/share/CACHEDEV1_DATA/.qpkg/container-station/bin/system-docker
+$DC pull ezaton/nextcloud-armv7:latest
+$DC run -d --name nc \
+  -p 8080:80 \
+  -v /share/CACHEDEV1_DATA/nextcloud_data:/var/www/nextcloud/data \
+  -e NEXTCLOUD_ADMIN_USER=admin \
+  -e NEXTCLOUD_ADMIN_PASSWORD=changeme \
+  -e NEXTCLOUD_TRUSTED_DOMAINS=192.168.0.12:8080,nc.home.local \
+  ezaton/nextcloud-armv7:latest
+```
+
+Open `http://192.168.0.12:8080` and finish setup in the browser (or skip the
+admin-env vars above and use the setup wizard).
+
+See **[`qnap-deploy.md`](./qnap-deploy.md)** for the MariaDB backend, HTTPS,
+cron/worker tuning, and troubleshooting.
+
+---
+
+## Layout
+
+| File | Purpose |
+|------|---------|
+| `Dockerfile` | Alpine/musl NextCloud (PHP 8.3 fpm + nginx), armv7 |
+| `nginx.conf` | nginx vhost talking to php-fpm @ 127.0.0.1:9000 |
+| `entrypoint.sh` | perms + optional unattended install, starts php-fpm + nginx |
+| `build-and-push.sh` | buildx build+push for `linux/arm/v7` |
+| `docker-compose.yml` | build/pull reference (build helper) |
+| `qnap-deploy.md` | QNAP deployment details & troubleshooting |
+
+---
+
+## Notes / caveats
+
+* This is a **from-scratch Alpine build**, not the official Debian image. A few
+  enterprise apps or PHP extensions may behave differently under musl than
+  glibc. Core NextCloud (files, web, mobile sync) works; report any musl
+  issue and we'll patch the Dockerfile.
+* Default DB is **SQLite** (single-user friendly). For multi-user deployments,
+  use MariaDB — see `qnap-deploy.md`.
+* `max_execution_time`/`upload_max_filesize` are set to large values; tune to
+  your NAS's RAM.

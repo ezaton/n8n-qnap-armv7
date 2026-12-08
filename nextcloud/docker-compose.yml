@@ -1,0 +1,18 @@
+# docker-compose.yml — deploy reference for the armv7 NextCloud image.
+#
+# On the QNAP, system-docker runs compose directly against the *pulled*
+# image (no build step on the NAS). See qnap-deploy.md for the plain
+# "docker run" alternative.
+services:
+  nextcloud:
+    image: ghcr.io/ezaton/nextcloud-armv7:latest   # or: nextcloud-armv7:latest after a local build
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      - TZ=Europe/Berlin
+      - NEXTCLOUD_ADMIN_USER=admin
+      - NEXTCLOUD_ADMIN_PASSWORD=change-me
+      - NEXTCLOUD_TRUSTED_DOMAINS=nc.home.local
+    volumes:
+      - /share/CACHEDEV1_DATA/nextcloud_data:/var/www/nextcloud/data
