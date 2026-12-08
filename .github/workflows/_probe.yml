@@ -2,12 +2,11 @@ name: _probe
 on:
   push:
     branches: [main]
-  workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: echo "probe ok"
+      - run: echo "contents-write probe ok"
