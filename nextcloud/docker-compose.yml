@@ -5,7 +5,7 @@
 # "docker run" alternative.
 services:
   nextcloud:
-    image: ghcr.io/ezaton/nextcloud-armv7:latest   # or: nextcloud-armv7:latest after a local build
+    image: docker.io/ezaton/nextcloud-armv7:latest   # or: nextcloud-armv7:latest after a local build
     restart: unless-stopped
     ports:
       - "8080:80"

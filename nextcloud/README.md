@@ -127,6 +127,29 @@ You can also build via compose:
 docker compose build --platform linux/arm/v7
 docker compose push
 ```
+## CI (GitHub Actions)
+
+Pushing to Docker Hub needs a Docker Hub username + PAT. Add two
+**repository secrets** to the fork (Settings -> Secrets and variables ->
+Actions):
+
+| Secret | Value |
+| --- | --- |
+| `DOCKER_HUB_USERNAME` | your Docker Hub username |
+| `DOCKER_HUB_TOKEN` | a Docker Hub PAT with write scope (`dckr_pat_...`) |
+
+The `build-armv7` workflow (`build-armv7.yml`) runs on every push to `main`
+and on manual dispatch. It builds `linux/arm/v7` under QEMU and pushes:
+
+* `docker.io/<DOCKER_HUB_USERNAME>/nextcloud-armv7:latest` and `:35.0.3`
+* `docker.io/<DOCKER_HUB_USERNAME>/n8n-armv7:latest`
+
+Then pull on the QNAP:
+
+```bash
+/share/CACHEDEV1_DATA/.qpkg/container-station/bin/system-docker pull \
+      docker.io/<DOCKER_HUB_USERNAME>/nextcloud-armv7:latest
+```
 
 ---
 

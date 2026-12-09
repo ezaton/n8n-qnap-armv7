@@ -90,8 +90,8 @@ RUN mkdir -p /var/www/nextcloud
 # Download the latest release of the selected major series.
 # To pin a specific release, override with:
 #   --build-arg NEXTCLOUD_VERSION=35.0.3   (downloads nextcloud-35.0.3.tar.bz2)
-RUN curl -fL "${NEXTCLOUD_URL}" -o /tmp/nc.tar.gz ; \
-    tar -xjf /tmp/nc.tar.gz -C /var/www/nextcloud --strip-components=1 ; \
+RUN curl -fL "${NEXTCLOUD_URL}" -o /tmp/nc.tar.gz && \
+    tar -xjf /tmp/nc.tar.gz -C /var/www/nextcloud --strip-components=1 && \
     rm -f /tmp/nc.tar.gz
 
 # run as www-data with a persistent data volume
