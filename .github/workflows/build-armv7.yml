@@ -2,6 +2,14 @@ name: build-armv7
 
 # Build the armv7 images for QNAP NAS (32 KB kernel page size) on every
 # push and push them to Docker Hub.
+#
+# NOTE: The build step mirrors the proven local script
+#       nextcloud/build-and-push.sh (docker-container builder + `docker
+#       buildx build --push`). We deliberately DO NOT use
+#       docker/buildx-action@v4 here: on this repo it correlates with the run
+#       being rejected before any step executes. A direct `docker buildx build`
+#       with an explicit builder is fully transparent and matches the local
+#       workflow that is known to work.
 
 on:
   push:
@@ -25,17 +33,45 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # ---- Fail fast with a CLEAR message if Docker Hub auth is not set ------
+      # Without run logs (unauthenticated API), this is the single most useful
+      # diagnostic: it tells you exactly what to configure instead of failing
+      # deep inside a build/push step.
+      - name: Verify Docker Hub credentials are configured
+        env:
+          DHU: ${{ secrets.DOCKER_HUB_USERNAME }}
+          DHT: ${{ secrets.DOCKER_HUB_TOKEN }}
+        run: |
+          if [ -z "${DHU}" ] || [ -z "${DHT}" ]; then
+            echo "::error::Docker Hub credentials are NOT configured."
+            echo "     Add the repository secrets DOCKER_HUB_USERNAME and"
+            echo "     DOCKER_HUB_TOKEN (Fork -> Settings -> Secrets and actions ->"
+            echo "     Actions -> New repository secret), then re-run this workflow."
+            exit 1
+          fi
+          echo "Docker Hub user is set: ${DHU}"
+
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
+      - name: Create buildx builder (docker-container, qemu for arm/v7)
+        run: |
+          # Mirror nextcloud/build-and-push.sh: an explicit docker-container
+          # builder ships embedded qemu-user static binaries, so cross-arch
+          # linux/arm/v7 works without a separate qemu install.
+          docker buildx inspect qnap-armv7 >/dev/null 2>&1 \
+            || docker buildx create --name qnap-armv7 --driver docker-container
+          docker buildx use qnap-armv7
+          docker buildx inspect --bootstrap
+
       - name: Log in to Docker Hub
         uses: docker/login-action@v3
         with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ secrets.DOCKER_HUB_USERNAME }}
+          registry: docker.io
+          username: ${{ env.IMAGE_OWNER }}
           password: ${{ secrets.DOCKER_HUB_TOKEN }}
 
       # ---- NextCloud (Alpine / musl, built from scratch) -------------------
@@ -45,23 +81,24 @@ jobs:
           echo "nextcloud_version=${NC_VER}" >> "$GITHUB_ENV"
 
       - name: Build + push NextCloud armv7
-        if: github.event_name == "push" || github.event_name == "workflow_dispatch"
-        uses: docker/buildx-action@v4
-        with:
-          context: ./nextcloud
-          platform: linux/arm/v7
-          build-args: NEXTCLOUD_VERSION=${{ env.nextcloud_version }}
-          push: true
-          tags: |
-            ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/nextcloud-armv7:latest
-            ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/nextcloud-armv7:${{ env.nextcloud_version }}
+        run: |
+          set -euo pipefail
+          echo ">> Building nextcloud-armv7 for linux/arm/v7 (NC ${{ env.nextcloud_version }})"
+          docker buildx build \
+            --platform linux/arm/v7 \
+            --build-arg NEXTCLOUD_VERSION=${{ env.nextcloud_version }} \
+            --push \
+            -t "${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/nextcloud-armv7:latest" \
+            -t "${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/nextcloud-armv7:${{ env.nextcloud_version }}" \
+            ./nextcloud
 
       # ---- n8n (upstream, native-module rebuild) ---------------------------
       - name: Build + push n8n armv7
-        if: github.event_name == "push" || github.event_name == "workflow_dispatch"
-        uses: docker/buildx-action@v4
-        with:
-          context: .
-          platform: linux/arm/v7
-          push: true
-          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/n8n-armv7:latest
+        run: |
+          set -euo pipefail
+          echo ">> Building n8n-armv7 for linux/arm/v7"
+          docker buildx build \
+            --platform linux/arm/v7 \
+            --push \
+            -t "${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/n8n-armv7:latest" \
+            .
