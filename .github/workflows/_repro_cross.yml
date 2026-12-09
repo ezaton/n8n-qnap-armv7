@@ -1,0 +1,33 @@
+name: _repro_cross
+
+# Test: cross-arch (arm/v7) build+push WITH setup-qemu so buildx actually runs.
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE_OWNER: ${{ secrets.DOCKER_HUB_USERNAME }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Build + push (cross, test)
+        uses: docker/buildx-action@v4
+        with:
+          context: ./nextcloud
+          platform: linux/arm/v7
+          build-args: NEXTCLOUD_VERSION=35.0.3
+          push: true
+          tags: test/n8n-qnap-armv7:cross
