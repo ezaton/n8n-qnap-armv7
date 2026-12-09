@@ -1,0 +1,25 @@
+name: _repro_setupqemu
+
+# Test: does adding ONLY docker/setup-qemu-action cause the 0-job rejection?
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE_OWNER: ${{ secrets.DOCKER_HUB_USERNAME }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+      - name: echo
+        run: echo "repro-qemu ok"
