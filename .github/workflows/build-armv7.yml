@@ -2,14 +2,6 @@ name: build-armv7
 
 # Build the armv7 images for QNAP NAS (32 KB kernel page size) on every
 # push and push them to Docker Hub.
-#
-# NOTE: The build step mirrors the proven local script
-#       nextcloud/build-and-push.sh (docker-container builder + `docker
-#       buildx build --push`). We deliberately DO NOT use
-#       docker/buildx-action@v4 here: on this repo it correlates with the run
-#       being rejected before any step executes. A direct `docker buildx build`
-#       with an explicit builder is fully transparent and matches the local
-#       workflow that is known to work.
 
 on:
   push:
@@ -22,8 +14,6 @@ permissions:
 
 env:
   REGISTRY: docker.io
-  # Your Docker Hub username. Used to form docker.io/<username>/<image>.
-  # Set via a repository secret so it is never hardcoded (see README).
   IMAGE_OWNER: ${{ secrets.DOCKER_HUB_USERNAME }}
 
 jobs:
@@ -33,10 +23,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # ---- Fail fast with a CLEAR message if Docker Hub auth is not set ------
-      # Without run logs (unauthenticated API), this is the single most useful
-      # diagnostic: it tells you exactly what to configure instead of failing
-      # deep inside a build/push step.
       - name: Verify Docker Hub credentials are configured
         env:
           DHU: ${{ secrets.DOCKER_HUB_USERNAME }}
@@ -59,9 +45,6 @@ jobs:
 
       - name: Create buildx builder (docker-container, qemu for arm/v7)
         run: |
-          # Mirror nextcloud/build-and-push.sh: an explicit docker-container
-          # builder ships embedded qemu-user static binaries, so cross-arch
-          # linux/arm/v7 works without a separate qemu install.
           docker buildx inspect qnap-armv7 >/dev/null 2>&1 \
             || docker buildx create --name qnap-armv7 --driver docker-container
           docker buildx use qnap-armv7
@@ -74,7 +57,6 @@ jobs:
           username: ${{ env.IMAGE_OWNER }}
           password: ${{ secrets.DOCKER_HUB_TOKEN }}
 
-      # ---- NextCloud (Alpine / musl, built from scratch) -------------------
       - name: Extract NextCloud version
         run: |
           NC_VER=$(grep -m1 -oP 'NEXTCLOUD_VERSION=\K\d+(?:\.\d+)*' nextcloud/Dockerfile || echo 35.0.3)
@@ -83,22 +65,33 @@ jobs:
       - name: Build + push NextCloud armv7
         run: |
           set -euo pipefail
-          echo ">> Building nextcloud-armv7 for linux/arm/v7 (NC ${{ env.nextcloud_version }})"
+          NC_VER="${nextcloud_version:-35.0.3}"
+          OWNER="${IMAGE_OWNER:-}"
+          if [ -z "${OWNER}" ]; then
+            echo "::error::Docker Hub owner is not set (IMAGE_OWNER is empty)."
+            echo "::error::Set the DOCKER_HUB_USERNAME repository secret."
+            exit 1
+          fi
+          echo ">> Building nextcloud-armv7 for linux/arm/v7 (NC ${NC_VER})"
           docker buildx build \
             --platform linux/arm/v7 \
-            --build-arg NEXTCLOUD_VERSION=${{ env.nextcloud_version }} \
+            --build-arg NEXTCLOUD_VERSION="${NC_VER}" \
             --push \
-            -t "${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/nextcloud-armv7:latest" \
-            -t "${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/nextcloud-armv7:${{ env.nextcloud_version }}" \
+            -t "${OWNER}/nextcloud-armv7:latest" \
+            -t "${OWNER}/nextcloud-armv7:${NC_VER}" \
             ./nextcloud
 
-      # ---- n8n (upstream, native-module rebuild) ---------------------------
       - name: Build + push n8n armv7
         run: |
           set -euo pipefail
+          OWNER="${IMAGE_OWNER:-}"
+          if [ -z "${OWNER}" ]; then
+            echo "::error::Docker Hub owner is not set (IMAGE_OWNER is empty)."
+            exit 1
+          fi
           echo ">> Building n8n-armv7 for linux/arm/v7"
           docker buildx build \
             --platform linux/arm/v7 \
             --push \
-            -t "${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/n8n-armv7:latest" \
+            -t "${OWNER}/n8n-armv7:latest" \
             .
