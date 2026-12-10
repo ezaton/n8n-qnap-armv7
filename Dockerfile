@@ -8,7 +8,7 @@
 FROM --platform=linux/arm/v7 node:20-bullseye AS builder
 
 # Instalar herramientas de compilación
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get update && apt-get install -y --no-install-recommends --fix-missing \
     build-essential \
     python3 \
     git \
