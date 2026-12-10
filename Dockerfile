@@ -8,12 +8,10 @@
 FROM --platform=linux/arm/v7 node:20-bullseye AS builder
 
 # Instalar herramientas de compilación
-RUN apt-get update && apt-get install -y --no-install-recommends --fix-missing \
-    build-essential \
-    python3 \
-    git \
-    ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends build-essential python3 git ca-certificates; \
+    rm -rf /var/lib/apt/lists/*
 
 # Variable CRÍTICA para QNAP Alpine AL314 (páginas de 32k)
 ENV LDFLAGS="-Wl,-z,max-page-size=32768"
