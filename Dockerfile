@@ -5,7 +5,7 @@
 # ============================================
 
 # STAGE 1: Builder - Compilación para ARMv7
-FROM --platform=linux/arm/v7 node:20-bullseye AS builder
+FROM --platform=linux/arm/v7 node:20-bookworm AS builder
 
 # Instalar herramientas de compilación
 RUN set -eux; \
@@ -28,7 +28,7 @@ RUN rm -rf node_modules/mdns
 RUN npm rebuild better-sqlite3 sqlite3 cpu-features --build-from-source
 
 # STAGE 2: Runtime - Imagen final ligera
-FROM --platform=linux/arm/v7 node:20-bullseye-slim
+FROM --platform=linux/arm/v7 node:20-bookworm-slim
 
 # Instalar dependencias del sistema
 RUN apt-get update && apt-get install -y --no-install-recommends \
