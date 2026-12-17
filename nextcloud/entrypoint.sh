@@ -6,7 +6,9 @@
 #   NEXTCLOUD_ADMIN_USER      admin username
 #   NEXTCLOUD_ADMIN_PASSWORD  admin password
 #   NEXTCLOUD_TRUSTED_DOMAINS comma-separated hostnames/IPs
-#   Uses SQLite (default) unless you wire up a DB in docker-compose.
+#   Uses SQLite (default). Set DB_TYPE=mysql (or mariadb) plus MYSQL_HOST /
+#   MYSQL_DATABASE / MYSQL_USER / MYSQL_PASSWORD for an external MariaDB
+#   backend (see docker-compose.yml).
 set -e
 
 NC_ROOT=/var/www/nextcloud
@@ -20,13 +22,51 @@ fi
 # Optional unattended first-run install
 if [ ! -f "${NC_ROOT}/config/config.php" ]; then
     if [ -n "${NEXTCLOUD_ADMIN_USER:-}" ] && [ -n "${NEXTCLOUD_ADMIN_PASSWORD:-}" ]; then
-        echo "Running unattended NextCloud install as '${NEXTCLOUD_ADMIN_USER}'..."
-        su-exec www-data php occ maintenance:install \
-            --database sqlite \
-            --database-name nextcloud \
-            --admin-user "${NEXTCLOUD_ADMIN_USER}" \
-            --admin-pass "${NEXTCLOUD_ADMIN_PASSWORD}" \
-            --data-dir "${DATA_DIR}" 2>&1 || true
+        DB_TYPE="${DB_TYPE:-sqlite}"
+        if [ "$DB_TYPE" = "mysql" ] || [ "$DB_TYPE" = "mariadb" ]; then
+            # Normalize connection settings (official-image compatible names)
+            export MYSQL_HOST="${MYSQL_HOST:-mariadb}"
+            export MYSQL_DATABASE="${MYSQL_DATABASE:-nextcloud}"
+            export MYSQL_USER="${MYSQL_USER:-nextcloud}"
+            if [ -z "${MYSQL_PASSWORD:-}" ]; then
+                echo "ERROR: MYSQL_PASSWORD is required when DB_TYPE=mysql/mariadb." >&2
+                exit 1
+            fi
+            export MYSQL_PASSWORD
+
+            echo "Waiting for MySQL/MariaDB at ${MYSQL_HOST}..."
+            i=0
+            until su-exec www-data php -r '
+                $c = @new mysqli(getenv("MYSQL_HOST"), getenv("MYSQL_USER"), getenv("MYSQL_PASSWORD"));
+                exit($c && !$c->connect_error ? 0 : 1);
+            ' 2>/dev/null; do
+                i=$((i + 1))
+                if [ "$i" -ge 60 ]; then
+                    echo "ERROR: MySQL/MariaDB at ${MYSQL_HOST} not reachable after 120s." >&2
+                    exit 1
+                fi
+                sleep 2
+            done
+
+            echo "Running unattended NextCloud install as '${NEXTCLOUD_ADMIN_USER}' (MariaDB backend)..."
+            su-exec www-data php occ maintenance:install \
+                --database mysql \
+                --database-name "${MYSQL_DATABASE}" \
+                --database-user "${MYSQL_USER}" \
+                --database-password "${MYSQL_PASSWORD}" \
+                --database-host "${MYSQL_HOST}" \
+                --admin-user "${NEXTCLOUD_ADMIN_USER}" \
+                --admin-pass "${NEXTCLOUD_ADMIN_PASSWORD}" \
+                --data-dir "${DATA_DIR}" 2>&1 || true
+        else
+            echo "Running unattended NextCloud install as '${NEXTCLOUD_ADMIN_USER}'..."
+            su-exec www-data php occ maintenance:install \
+                --database sqlite \
+                --database-name nextcloud \
+                --admin-user "${NEXTCLOUD_ADMIN_USER}" \
+                --admin-pass "${NEXTCLOUD_ADMIN_PASSWORD}" \
+                --data-dir "${DATA_DIR}" 2>&1 || true
+        fi
         if [ -n "${NEXTCLOUD_TRUSTED_DOMAINS:-}" ]; then
             n=0
             OLDIFS="$IFS"; IFS=','

@@ -51,6 +51,8 @@ RUN apk add --no-cache --virtual .build-deps \
         intl \
         zip \
         bcmath \
+        mysqli \
+        pdo_mysql \
     && apk del .build-deps
 
 # ---- PHP runtime tuning -----------------------------------------------------

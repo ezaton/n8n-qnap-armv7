@@ -32,6 +32,11 @@ $DC run -d --name nc \
 
 ## With MariaDB (multi-user)
 
+> **Note:** the image now ships the `mysqli`/`pdo_mysql` extensions and
+> `entrypoint.sh` supports `DB_TYPE=mysql`. A ready-to-use compose example
+> (NextCloud + MariaDB with healthcheck) lives in `docker-compose.yml`.
+> The plain `docker run` alternative is below.
+
 Add a MariaDB container (Alpine base, also armv7-compatible) and link them:
 
 ```bash
@@ -40,7 +45,9 @@ DC=/share/CACHEDEV1_DATA/.qpkg/container-station/bin/system-docker
 $DC run -d --name nc-mariadb \
   -e MARIADB_ROOT_PASSWORD=rootpw \
   -e MARIADB_DATABASE=nextcloud \
-  -v /share/CACHEDEV1_DATA/mariadb:/var/lib/mysql \
+  -e MARIADB_USER=nextcloud \
+  -e MARIADB_PASSWORD=nextcloudpw \
+  -v /share/CACHEDEV1_DATA/nextcloud-mariadb:/var/lib/mysql \
   mariadb:11.4-alpine
 
 $DC run -d --name nc \
@@ -49,7 +56,8 @@ $DC run -d --name nc \
   -e NEXTCLOUD_ADMIN_USER=admin \
   -e NEXTCLOUD_ADMIN_PASSWORD=changeme \
   -e NEXTCLOUD_TRUSTED_DOMAINS=nc.home.local \
-  -e MYSQL_HOST=127.0.0.1 \
+  -e DB_TYPE=mysql \
+  -e MYSQL_HOST=maria \
   -e MYSQL_DATABASE=nextcloud \
   -e MYSQL_USER=nextcloud \
   -e MYSQL_PASSWORD=nextcloudpw \
@@ -57,10 +65,11 @@ $DC run -d --name nc \
   ezaton/nextcloud-armv7:latest
 ```
 
-> The `--link` puts `maria` on `127.0.0.1`; NextCloud talks MySQL over TCP, so
-> `MYSQL_HOST=127.0.0.1` resolves inside the NextCloud container. If TCP linking
-> is finicky on the QNAP, drop `--link` and use the MariaDB container's assigned
-> `lxcbr0` address from `$DC inspect nc-mariadb`.
+> `--link nc-mariadb:maria` gives the `maria` hostname alias inside the
+> NextCloud container; the entrypoint waits for MariaDB to accept connections
+> before running `occ maintenance:install`. If linking misbehaves on your
+> QNAP, use the container's `lxcbr0` address from `$DC inspect nc-mariadb`
+> as `MYSQL_HOST` instead.
 
 ## HTTPS (reverse proxy / QNAP web server)
 
