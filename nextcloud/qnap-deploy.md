@@ -20,14 +20,14 @@ DC=/share/CACHEDEV1_DATA/.qpkg/container-station/bin/system-docker
 
 ```bash
 DC=/share/CACHEDEV1_DATA/.qpkg/container-station/bin/system-docker
-$DC pull ezaton/nextcloud-armv7:latest
+$DC pull etzion/nextcloud-armv7:latest
 $DC run -d --name nc \
   -p 8080:80 \
   -v /share/CACHEDEV1_DATA/nextcloud_data:/var/www/nextcloud/data \
   -e NEXTCLOUD_ADMIN_USER=admin \
   -e NEXTCLOUD_ADMIN_PASSWORD=changeme \
   -e NEXTCLOUD_TRUSTED_DOMAINS=nc.home.local \
-  ezaton/nextcloud-armv7:latest
+  etzion/nextcloud-armv7:latest
 ```
 
 ## With MariaDB (multi-user)
@@ -37,7 +37,12 @@ $DC run -d --name nc \
 > (NextCloud + MariaDB with healthcheck) lives in `docker-compose.yml`.
 > The plain `docker run` alternative is below.
 
-Add a MariaDB container (Alpine base, also armv7-compatible) and link them:
+> ⚠️ The official `library/mariadb` image has **no `linux/arm/v7` manifest**
+> and no `-alpine` variants — on these NAS it fails to pull or crashes with
+> **error 139 and no logs**. Use `etzion/mariadb-armv7` (MariaDB 11.4 from
+> Alpine's armv7 packages; see `../mariadb/`).
+
+Add a MariaDB container and link them:
 
 ```bash
 DC=/share/CACHEDEV1_DATA/.qpkg/container-station/bin/system-docker
@@ -48,7 +53,7 @@ $DC run -d --name nc-mariadb \
   -e MARIADB_USER=nextcloud \
   -e MARIADB_PASSWORD=nextcloudpw \
   -v /share/CACHEDEV1_DATA/nextcloud-mariadb:/var/lib/mysql \
-  mariadb:11.4-alpine
+  etzion/mariadb-armv7:latest
 
 $DC run -d --name nc \
   -p 8080:80 \
@@ -62,7 +67,7 @@ $DC run -d --name nc \
   -e MYSQL_USER=nextcloud \
   -e MYSQL_PASSWORD=nextcloudpw \
   --link nc-mariadb:maria \
-  ezaton/nextcloud-armv7:latest
+  etzion/nextcloud-armv7:latest
 ```
 
 > `--link nc-mariadb:maria` gives the `maria` hostname alias inside the
@@ -94,6 +99,21 @@ $DC exec nc su-exec www-data php occ systemconfig:set background_job_mode cron
 
 ## Troubleshooting
 
+* **Error 139 with no logs on startup (SIGSEGV)** — usually one of:
+  1. **Wrong-architecture image.** Verify the pulled image is really 32-bit
+     ARM:
+     ```bash
+     $DC image inspect etzion/nextcloud-armv7 --format '{{.Architecture}}'   # must print: arm
+     ```
+     If it prints `amd64`, rebuild with `--platform linux/arm/v7`.
+  2. **Official MariaDB image.** `mariadb:latest` has no `linux/arm/v7`
+     manifest and the `-alpine` variants are gone — on ARMv7 NAS it fails to
+     pull or dies instantly with 139/no logs. Use `etzion/mariadb-armv7`.
+  3. Check what the kernel actually saw:
+     ```bash
+     dmesg | grep -iE 'segfault|traps' | tail
+     $DC inspect <container> --format '{{.State.ExitCode}} {{.State.Error}}'
+     ```
 * **Image won't start / "not page-aligned"** — you built the wrong arch or used
   a Debian base. Rebuild with `--platform linux/arm/v7` (see
   `build-and-push.sh`). Confirm with:
@@ -122,7 +142,7 @@ the container with the same `-v` data volume (your data survives; the image
 change only replaces the app layers).
 
 ```bash
-$DC pull ezaton/nextcloud-armv7:latest
+$DC pull etzion/nextcloud-armv7:latest
 $DC stop nc && $DC rm nc
 $DC run -d --name nc ... <same flags as before> ...
 ```

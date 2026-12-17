@@ -102,14 +102,21 @@ services:
 
 The SQLite default is fine for single-user setups, but for multi-user or
 high-workflow-volume use, run n8n against an external **MariaDB**. The compose
-file in this repo (`docker-compose.yml`) already includes both services —
-MariaDB uses the **Alpine** build (Debian/glibc images can fail to load on
-32 KB-page kernels) and both use host networking:
+file in this repo (`docker-compose.yml`) already includes both services and
+both use host networking.
+
+> ⚠️ **Do not use the official `mariadb` image on these NAS.** It publishes
+> no `linux/arm/v7` manifest (only amd64/arm64/ppc64le/s390x) and its
+> `-alpine` variants no longer exist — on ARMv7 it fails to pull or dies
+> instantly with **error 139 and no logs**. Use `etzion/mariadb-armv7`
+> instead: MariaDB 11.4 built from Alpine's armv7 packages (musl, loads on
+> 32 KB-page kernels). Build/push it with `mariadb/build-and-push.sh` or let
+> CI do it.
 
 ```yaml
 services:
   mariadb:
-    image: mariadb:11.4-alpine
+    image: etzion/mariadb-armv7:latest
     container_name: n8n-mariadb
     restart: unless-stopped
     network_mode: host
@@ -121,7 +128,7 @@ services:
     volumes:
       - /share/Container/n8n-mariadb:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "--silent"]
+      test: ["CMD", "mariadb-admin", "ping", "--silent"]
       interval: 10s
       timeout: 5s
       retries: 10

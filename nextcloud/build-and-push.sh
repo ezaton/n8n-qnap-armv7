@@ -15,10 +15,10 @@ set -euo pipefail
 IMAGE="${1:-nextcloud-armv7}"
 TAG="${2:-latest}"
 NC_VERSION="${3:-35.0.3}"
-REG="${REG:-}"                      # set to your Docker Hub user/org, e.g. ezaton
+REG="${REG:-}"                      # set to your Docker Hub user/org, e.g. etzion
 if [ -z "${REG}" ]; then
   echo "REG is not set. Set it to your Docker Hub user, e.g."
-  echo "  REG=ezaton ./build-and-push.sh"
+  echo "  REG=etzion ./build-and-push.sh"
   echo "Without REG the image is only built locally (no push)."
 fi
 FULL="${REG:+${REG}/}${IMAGE}:${TAG}"

@@ -105,16 +105,16 @@ Set your Docker Hub (or other registry) user, then:
 
 ```bash
 chmod +x build-and-push.sh
-REG=ezaton ./build-and-push.sh nextcloud-armv7 latest 35.0.3
+REG=etzion ./build-and-push.sh nextcloud-armv7 latest 35.0.3
 ```
 
-This builds `linux/arm/v7`, pushes `ezaton/nextcloud-armv7:latest`, and prints
+This builds `linux/arm/v7`, pushes `etzion/nextcloud-armv7:latest`, and prints
 the exact pull command for the QNAP.
 
 To pin a NextCloud version / release:
 
 ```bash
-REG=ezaton ./build-and-push.sh nextcloud-armv7 35.0.3 35.0.3 \
+REG=etzion ./build-and-push.sh nextcloud-armv7 35.0.3 35.0.3 \
   --build-arg NEXTCLOUD_URL=...   # (edit the Dockerfile ARG for this)
 ```
 
@@ -143,6 +143,7 @@ and on manual dispatch. It builds `linux/arm/v7` under QEMU and pushes:
 
 * `docker.io/<DOCKER_HUB_USERNAME>/nextcloud-armv7:latest` and `:35.0.3`
 * `docker.io/<DOCKER_HUB_USERNAME>/n8n-armv7:latest`
+* `docker.io/<DOCKER_HUB_USERNAME>/mariadb-armv7:latest`
 
 Then pull on the QNAP:
 
@@ -167,14 +168,14 @@ Pull and run (using SQLite as the default DB — no extra container needed):
 
 ```bash
 DC=/share/CACHEDEV1_DATA/.qpkg/container-station/bin/system-docker
-$DC pull ezaton/nextcloud-armv7:latest
+$DC pull etzion/nextcloud-armv7:latest
 $DC run -d --name nc \
   -p 8080:80 \
   -v /share/CACHEDEV1_DATA/nextcloud_data:/var/www/nextcloud/data \
   -e NEXTCLOUD_ADMIN_USER=admin \
   -e NEXTCLOUD_ADMIN_PASSWORD=changeme \
   -e NEXTCLOUD_TRUSTED_DOMAINS=192.168.0.12:8080,nc.home.local \
-  ezaton/nextcloud-armv7:latest
+  etzion/nextcloud-armv7:latest
 ```
 
 Open `http://192.168.0.12:8080` and finish setup in the browser (or skip the

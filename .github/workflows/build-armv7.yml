@@ -95,3 +95,18 @@ jobs:
             --push \
             -t "${OWNER}/n8n-armv7:latest" \
             .
+
+      - name: Build + push MariaDB armv7
+        run: |
+          set -euo pipefail
+          OWNER="${IMAGE_OWNER:-}"
+          if [ -z "${OWNER}" ]; then
+            echo "::error::Docker Hub owner is not set (IMAGE_OWNER is empty)."
+            exit 1
+          fi
+          echo ">> Building mariadb-armv7 for linux/arm/v7 (Alpine base)"
+          docker buildx build \
+            --platform linux/arm/v7 \
+            --push \
+            -t "${OWNER}/mariadb-armv7:latest" \
+            ./mariadb
