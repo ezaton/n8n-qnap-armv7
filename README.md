@@ -43,7 +43,7 @@ chown -R 1000:1000 /share/Container/n8ndata
 # Download docker-compose.yml
 cd /share/Container
 mkdir n8n-docker && cd n8n-docker
-wget https://raw.githubusercontent.com/javiocu/n8n-qnap-armv7/main/docker-compose.yml
+wget https://raw.githubusercontent.com/ezaton/n8n-qnap-armv7/main/docker-compose.yml
 
 # Edit WEBHOOK_URL with your IP
 nano docker-compose.yml
@@ -60,7 +60,7 @@ Access at `http://YOUR_NAS_IP:5678`
 ### Option 2: Manual Pull
 
 ```bash
-docker pull javiocu/n8n-armv7-qnap431-3p:latest
+docker pull etzion/n8n-armv7:latest
 docker run -d \\
   --name n8n \\
   --restart unless-stopped \\
@@ -68,7 +68,7 @@ docker run -d \\
   -e N8N_PORT=5678 \\
   -e GENERIC_TIMEZONE=Europe/Madrid \\
   -v /share/Container/n8ndata:/home/node/.n8n \\
-  javiocu/n8n-armv7-qnap431-3p:latest
+  etzion/n8n-armv7:latest
 ```
 
 ## 📄 docker-compose.yml
@@ -76,7 +76,7 @@ docker run -d \\
 ```yaml
 services:
   n8n:
-    image: javiocu/n8n-armv7-qnap431-3p:latest
+    image: etzion/n8n-armv7:latest
     container_name: n8n
     restart: unless-stopped
     network_mode: host
@@ -98,12 +98,80 @@ services:
       - /share/Container/n8ndata:/home/node/.n8n
 ```
 
+### With MariaDB (external database, recommended for production)
+
+The SQLite default is fine for single-user setups, but for multi-user or
+high-workflow-volume use, run n8n against an external **MariaDB**. The compose
+file in this repo (`docker-compose.yml`) already includes both services —
+MariaDB uses the **Alpine** build (Debian/glibc images can fail to load on
+32 KB-page kernels) and both use host networking:
+
+```yaml
+services:
+  mariadb:
+    image: mariadb:11.4-alpine
+    container_name: n8n-mariadb
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      - MARIADB_ROOT_PASSWORD=changeme-root   # change this!
+      - MARIADB_DATABASE=n8n
+      - MARIADB_USER=n8n
+      - MARIADB_PASSWORD=changeme-n8n         # change this!
+    volumes:
+      - /share/Container/n8n-mariadb:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "--silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  n8n:
+    image: etzion/n8n-armv7:latest
+    container_name: n8n
+    restart: unless-stopped
+    network_mode: host
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      - NODE_ENV=production
+      - N8N_PORT=5678
+      - N8N_HOST=0.0.0.0
+      - GENERIC_TIMEZONE=Europe/Madrid
+      - TZ=Europe/Madrid
+      - WEBHOOK_URL=http://10.8.0.1:5678  # Adjust to your NAS IP
+      - LD_PRELOAD=                       # CRITICAL: disables jemalloc on ARM
+      # --- External database (MariaDB) ---
+      - DB_TYPE=mysqldb
+      - DB_MYSQL_HOST=127.0.0.1           # host network -> MariaDB on localhost
+      - DB_MYSQL_PORT=3306
+      - DB_MYSQL_USER=n8n
+      - DB_MYSQL_PASSWORD=changeme-n8n    # must match MARIADB_PASSWORD above
+      - DB_MYSQL_DATABASE=n8n
+    volumes:
+      - /share/Container/n8ndata:/home/node/.n8n
+```
+
+Deploy it:
+
+```bash
+mkdir -p /share/Container/n8ndata /share/Container/n8n-mariadb
+cd /share/Container/n8n-docker
+docker-compose up -d
+docker logs -f n8n
+```
+
+> n8n creates its tables automatically on first start. Your credentials are
+> then stored in MariaDB instead of the SQLite file in `/home/node/.n8n`.
+
 ### Test Environment (Port 5679)
 
 ```yaml
 services:
   n8n-test:
-    image: javiocu/n8n-armv7-qnap431-3p:latest
+    image: etzion/n8n-armv7:latest
     container_name: n8n-test-2026
     restart: unless-stopped
     network_mode: host
@@ -145,13 +213,13 @@ docker buildx inspect --bootstrap
 
 ```bash
 # Clone repository
-git clone https://github.com/javiocu/n8n-qnap-armv7.git
+git clone https://github.com/ezaton/n8n-qnap-armv7.git
 cd n8n-qnap-armv7
 
 # Build (takes 15-25 minutes on i5-7500)
 docker buildx build \\
   --platform linux/arm/v7 \\
-  -t javiocu/n8n-armv7-qnap431-3p:latest \\
+  -t etzion/n8n-armv7:latest \\
   --load .
 
 # Verify image
@@ -162,7 +230,7 @@ docker images | grep n8n
 
 ```bash
 # Export
-docker save javiocu/n8n-armv7-qnap431-3p:latest -o n8n-qnap.tar
+docker save etzion/n8n-armv7:latest -o n8n-qnap.tar
 
 # Transfer to NAS
 scp n8n-qnap.tar admin@YOUR_NAS_IP:/share/Public/
@@ -306,8 +374,8 @@ git pull
 # Build new version
 docker buildx build \\
   --platform linux/arm/v7 \\
-  -t javiocu/n8n-armv7-qnap431-3p:$(date +%Y%m%d) \\
-  -t javiocu/n8n-armv7-qnap431-3p:latest \\
+  -t etzion/n8n-armv7:$(date +%Y%m%d) \\
+  -t etzion/n8n-armv7:latest \\
   --push .
 
 # On NAS
@@ -337,7 +405,7 @@ docker logs -f n8n
 - [Official n8n Documentation](https://docs.n8n.io/)
 - [n8n on GitHub](https://github.com/n8n-io/n8n)
 - [QNAP Forum](https://forum.qnap.com/)
-- [Docker Hub Repository](https://hub.docker.com/r/javiocu/n8n-armv7-qnap431-3p)
+- [Docker Hub Repository](https://hub.docker.com/r/etzion/n8n-armv7)
 
 ## 📄 License
 
@@ -359,7 +427,7 @@ Developed to solve specific issues with QNAP TS-431P3 running Alpine AL314 (ARMv
 
 💬 **Having issues?** Open an issue with detailed logs and system info.
 
-🔗 **Docker Hub:** [javiocu/n8n-armv7-qnap431-3p](https://hub.docker.com/r/javiocu/n8n-armv7-qnap431-3p)
+🔗 **Docker Hub:** [etzion/n8n-armv7](https://hub.docker.com/r/etzion/n8n-armv7)
 
 ---
 
