@@ -31,13 +31,33 @@ fi
 # Run a PHP snippet / occ command as www-data.
 nc_php() { gosu www-data php8.3 "$@"; }
 
-# Wait until the configured MySQL/MariaDB accepts connections.
+# One-shot DB connectivity probe (runs as www-data). PHP 8's mysqli throws on
+# connection failure by default, which hides the reason; MYSQLI_REPORT_OFF makes
+# it set ->connect_error instead, so we can log WHY (DNS vs refused vs denied)
+# instead of failing blind. The reason lands in $DB_ERR.
+DB_ERR=""
+db_probe() {
+    if DB_ERR=$(nc_php -r '
+        mysqli_report(MYSQLI_REPORT_OFF);
+        $c = @new mysqli(getenv("MYSQL_HOST"), getenv("MYSQL_USER"), getenv("MYSQL_PASSWORD"), 3306);
+        if ($c && !$c->connect_error) { exit(0); }
+        fwrite(STDOUT, ($c ? $c->connect_error : "mysqli: connection object not created") . "\n");
+        exit(1);
+    ' 2>&1); then
+        return 0
+    fi
+    return 1
+}
+
+# Wait until the configured MySQL/MariaDB accepts connections (60 x 2s = 120s).
 wait_for_db() {
     i=0
-    until nc_php -r '
-        $c = @new mysqli(getenv("MYSQL_HOST"), getenv("MYSQL_USER"), getenv("MYSQL_PASSWORD"));
-        exit($c && !$c->connect_error ? 0 : 1);
-    ' 2>/dev/null; do
+    last=""
+    until db_probe; do
+        if [ "$DB_ERR" != "$last" ]; then
+            echo "[nc-entrypoint] DB not ready: ${DB_ERR:-unknown error}" >&2
+            last="$DB_ERR"
+        fi
         i=$((i + 1))
         if [ "$i" -ge 60 ]; then return 1; fi
         sleep 2
@@ -60,9 +80,21 @@ if [ ! -f "${NC_ROOT}/config/config.php" ]; then
             fi
             export MYSQL_PASSWORD
 
+            # First-run diagnostic: show DNS resolution + raw TCP before the
+            # mysqli loop, so the log distinguishes DNS / network / auth issues.
+            echo "[nc-entrypoint] probing ${MYSQL_HOST}:3306 ..."
+            nc_php -r '
+                $h = getenv("MYSQL_HOST");
+                $ip = gethostbyname($h);
+                echo "[nc-entrypoint] dns: $h -> " . ($ip === $h ? "FAILED (no resolution)" : $ip) . "\n";
+                $s = @fsockopen($h, 3306, $ec, $em, 5);
+                if ($s) { echo "[nc-entrypoint] tcp: OK\n"; fclose($s); }
+                else { echo "[nc-entrypoint] tcp: FAILED ($em)\n"; }
+            ' 2>&1 || true
+
             echo "Waiting for MySQL/MariaDB at ${MYSQL_HOST}..."
             if ! wait_for_db; then
-                echo "ERROR: MySQL/MariaDB at ${MYSQL_HOST} not reachable after 120s." >&2
+                echo "ERROR: MySQL/MariaDB at ${MYSQL_HOST} not reachable after 120s (last reason: ${DB_ERR:-unknown})." >&2
                 exit 1
             fi
 
@@ -109,11 +141,12 @@ if [ -f "${NC_ROOT}/config/config.php" ]; then
         echo "[nc-entrypoint] upgrading NextCloud ${INST_VER} -> ${CODE_VER}..."
         if [ "${DB_TYPE:-sqlite}" = "mysql" ] || [ "${DB_TYPE:-sqlite}" = "mariadb" ]; then
             i=0
-            until nc_php -r '
-                $c = @new mysqli(getenv("MYSQL_HOST"), getenv("MYSQL_USER"), getenv("MYSQL_PASSWORD"));
-                exit($c && !$c->connect_error ? 0 : 1);
-            ' 2>/dev/null; do
-                i=$((i + 1)); [ "$i" -ge 60 ] && { echo "ERROR: DB not reachable for upgrade." >&2; break; }
+            until db_probe; do
+                i=$((i + 1))
+                if [ "$i" -ge 60 ]; then
+                    echo "ERROR: DB not reachable for upgrade (last reason: ${DB_ERR:-unknown})." >&2
+                    break
+                fi
                 sleep 2
             done
         fi
