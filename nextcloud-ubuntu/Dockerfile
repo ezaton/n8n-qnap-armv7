@@ -104,11 +104,14 @@ RUN echo "[docker] apt update (jammy + PPA)..." \
 # ---- PHP runtime tuning (fpm + cli) ----------------------------------------
 # Upload/execution limits are PHP settings and live HERE (php.ini), NOT in
 # nginx.conf. Applied to both the FPM (web) and CLI (occ) SAPIs.
+# NOTE: sizes must stay under 2 GB — this is a 32-bit PHP build, so values
+# above PHP_INT_MAX (2147483647 bytes) overflow and PHP warns
+# "Invalid quantity ... value is out of range" (e.g. the old 16G).
 RUN for ini in /etc/php/8.3/fpm/php.ini /etc/php/8.3/cli/php.ini; do \
         { \
           echo 'memory_limit=512M'; \
-          echo 'upload_max_filesize=16G'; \
-          echo 'post_max_size=16G'; \
+          echo 'upload_max_filesize=1024M'; \
+          echo 'post_max_size=1024M'; \
           echo 'max_execution_time=600'; \
           echo 'max_input_time=600'; \
           echo 'expose_php=Off'; \

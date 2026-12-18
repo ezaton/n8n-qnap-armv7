@@ -42,7 +42,12 @@ DB_ERR=""
 db_probe() {
     if DB_ERR=$(nc_php -r '
         mysqli_report(MYSQLI_REPORT_OFF);
-        $c = @new mysqli(getenv("MYSQL_HOST"), getenv("MYSQL_USER"), getenv("MYSQL_PASSWORD"), 3306);
+        # mysqli ctor positional args are (host, user, pass, DBNAME, port):
+        # the 4th arg is the DATABASE, not the port. Select the real database
+        # so the probe verifies connectivity + auth + db access in one shot.
+        $db = getenv("MYSQL_DATABASE");
+        if (!$db) { $db = "nextcloud"; }
+        $c = @new mysqli(getenv("MYSQL_HOST"), getenv("MYSQL_USER"), getenv("MYSQL_PASSWORD"), $db, 3306);
         if ($c && !$c->connect_error) { exit(0); }
         fwrite(STDOUT, ($c ? $c->connect_error : "mysqli: connection object not created") . "\n");
         exit(1);
@@ -102,7 +107,7 @@ if [ ! -f "${NC_ROOT}/config/config.php" ]; then
             fi
 
             echo "Running unattended NextCloud install as '${NEXTCLOUD_ADMIN_USER}' (MariaDB backend)..."
-            nc_php occ maintenance:install \
+            if ! nc_php occ maintenance:install \
                 --database mysql \
                 --database-name "${MYSQL_DATABASE}" \
                 --database-user "${MYSQL_USER}" \
@@ -110,22 +115,29 @@ if [ ! -f "${NC_ROOT}/config/config.php" ]; then
                 --database-host "${MYSQL_HOST}" \
                 --admin-user "${NEXTCLOUD_ADMIN_USER}" \
                 --admin-pass "${NEXTCLOUD_ADMIN_PASSWORD}" \
-                --data-dir "${DATA_DIR}" 2>&1 || true
+                --data-dir "${DATA_DIR}" 2>&1; then
+                echo "ERROR: unattended install failed (occ output above)." >&2
+                exit 1
+            fi
         else
             echo "Running unattended NextCloud install as '${NEXTCLOUD_ADMIN_USER}'..."
-            nc_php occ maintenance:install \
+            if ! nc_php occ maintenance:install \
                 --database sqlite \
                 --database-name nextcloud \
                 --admin-user "${NEXTCLOUD_ADMIN_USER}" \
                 --admin-pass "${NEXTCLOUD_ADMIN_PASSWORD}" \
-                --data-dir "${DATA_DIR}" 2>&1 || true
+                --data-dir "${DATA_DIR}" 2>&1; then
+                echo "ERROR: unattended install failed (occ output above)." >&2
+                exit 1
+            fi
         fi
         if [ -n "${NEXTCLOUD_TRUSTED_DOMAINS:-}" ]; then
             n=0
             OLDIFS="$IFS"; IFS=','
             for d in ${NEXTCLOUD_TRUSTED_DOMAINS}; do
                 nc_php occ config:system:set trusted_domains "${n}" \
-                    --value "${d}" 2>/dev/null || true
+                    --value "${d}" \
+                    || echo "[nc-entrypoint] WARN: failed to set trusted_domains '${d}'" >&2
                 n=$((n + 1))
             done
             IFS="$OLDIFS"
