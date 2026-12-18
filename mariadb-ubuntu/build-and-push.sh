@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Build the Debian trixie MariaDB armv7 image and push it.
+# Build the Ubuntu 22.04 jammy MariaDB armv7 image and push it.
 #
 # Usage:
 #   REG=etzion ./build-and-push.sh [IMAGE_NAME] [TAG]
-#   e.g. REG=etzion ./build-and-push.sh mariadb-debian-armv7 latest
+#   e.g. REG=etzion ./build-and-push.sh mariadb-ubuntu-armv7 latest
 #
 # CACHEBUST forces the apt layer to re-run (fresh security updates) even with a
 # warm build cache.
 set -euo pipefail
 
-IMAGE="${1:-mariadb-debian-armv7}"
+IMAGE="${1:-mariadb-ubuntu-armv7}"
 TAG="${2:-latest}"
 REG="${REG:-}"                      # set to your Docker Hub user/org, e.g. etzion
 CACHEBUST="${CACHEBUST:-$(date +%s)}"
@@ -21,7 +21,7 @@ if [ -z "${REG}" ]; then
 fi
 FULL="${REG:+${REG}/}${IMAGE}:${TAG}"
 
-echo ">> Building ${FULL} (MariaDB, Debian trixie armv7) for linux/arm/v7"
+echo ">> Building ${FULL} (MariaDB, Ubuntu 22.04 jammy armv7) for linux/arm/v7"
 
 docker buildx inspect qnap-armv7 >/dev/null 2>&1 \
   || docker buildx create --name qnap-armv7 --driver docker-container

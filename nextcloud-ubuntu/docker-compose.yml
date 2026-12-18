@@ -1,20 +1,21 @@
-# docker-compose.yml — deploy reference for the Debian trixie armv7 images.
+# docker-compose.yml — deploy reference for the Ubuntu 22.04 jammy armv7 images.
 #
 # Functional example: NextCloud + MariaDB backend (recommended for multi-user
 # setups). For a single-user SQLite-only deployment, drop the `mariadb` service
 # and the DB_* / MYSQL_* variables from `nextcloud`.
 #
-# These images are built on Debian trixie (64 KB-aligned binaries, supported to
-# 2028 + LTS 2030) instead of Alpine 3.17. They are rebuilt periodically to pick
-# up security updates. On the QNAP, system-docker/Container Station runs compose
-# directly against the *pulled* image (no build step on the NAS).
+# These images are built on ubuntu:22.04 (measured 64 KB-aligned end-to-end for
+# QNAP's 32 KB-page kernels; jammy security updates until 2027, ESM to 2032).
+# They are rebuilt periodically to pick up security updates. On the QNAP,
+# system-docker/Container Station runs compose directly against the *pulled*
+# image (no build step on the NAS).
 #
 # Deploy:
 #   mkdir -p /share/CACHEDEV1_DATA/nextcloud_data /share/CACHEDEV1_DATA/nextcloud-mariadb
 #   docker compose up -d
 services:
   mariadb:
-    image: etzion/mariadb-debian-armv7:latest   # Debian trixie build (official mariadb has no armv7)
+    image: etzion/mariadb-ubuntu-armv7:latest   # jammy build (official mariadb has no armv7)
     container_name: nextcloud-mariadb
     restart: unless-stopped
     environment:
@@ -32,7 +33,7 @@ services:
       start_period: 30s
 
   nextcloud:
-    image: docker.io/etzion/nextcloud-debian-armv7:latest
+    image: docker.io/etzion/nextcloud-ubuntu-armv7:latest
     container_name: nextcloud
     restart: unless-stopped
     ports:

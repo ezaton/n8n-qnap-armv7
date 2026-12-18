@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Build the Debian trixie NextCloud armv7 image and push it.
+# Build the Ubuntu 22.04 jammy NextCloud armv7 image and push it.
 #
-# Unlike the Alpine variant there is NO base/app split: trixie installs PHP 8.4,
+# Unlike the Alpine variant there is NO base/app split: jammy installs PHP 8.3
+# (ondrej PPA),
 # nginx and the extensions as PREBUILT armhf packages (no QEMU compilation), so
 # a single image builds in minutes. A rebuild re-runs apt and picks up the latest
 # security-patched packages.
@@ -31,17 +32,17 @@ docker buildx inspect --bootstrap >/dev/null
 BUILD_ARGS=( --platform linux/arm/v7 )
 [ -n "${REG}" ] && BUILD_ARGS+=( --push )
 
-FULL="${REG:+${REG}/}nextcloud-debian-armv7:latest"
-echo ">> Building ${FULL} (NextCloud ${NC_VERSION}, Debian trixie)"
+FULL="${REG:+${REG}/}nextcloud-ubuntu-armv7:latest"
+echo ">> Building ${FULL} (NextCloud ${NC_VERSION}, Ubuntu 22.04 jammy)"
 docker buildx build "${BUILD_ARGS[@]}" \
   --build-arg NEXTCLOUD_VERSION="${NC_VERSION}" \
   --build-arg CACHEBUST="${CACHEBUST}" \
   -t "${FULL}" \
-  -t "${REG:+${REG}/}nextcloud-debian-armv7:${NC_VERSION}" \
+  -t "${REG:+${REG}/}nextcloud-ubuntu-armv7:${NC_VERSION}" \
   .
 
 echo ">> Done."
 if [ -n "${REG}" ]; then
   echo ">> Pull on the QNAP with:"
-  echo "      system-docker pull ${REG}/nextcloud-debian-armv7:latest"
+  echo "      system-docker pull ${REG}/nextcloud-ubuntu-armv7:latest"
 fi

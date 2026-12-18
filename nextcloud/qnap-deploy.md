@@ -163,14 +163,16 @@ $DC run -d --name nc ... <same flags as before> ...
 
 ---
 
-## Debian trixie variant (recommended going forward)
+## Ubuntu 22.04 jammy variant (recommended going forward)
 
-The `debian_trixie` branch ships the same stack on `debian:trixie`
-(Debian 13), which also loads on 32 KB-page kernels (verified: `TRIXIE_OK`)
-and receives security updates until 08/2028. Images:
+The `ubuntu_jammy` branch ships the same stack on `ubuntu:22.04` (jammy),
+which was measured exhaustively clean for 32 KB-page kernels (732 base ELFs +
+218/218 closure packages, 0 broken). Debian trixie was measured and rejected
+(its base image itself ships broken ELFs — `find`, `xargs`, `libacl`, ...).
+Images:
 
-- `etzion/nextcloud-debian-armv7` — NextCloud 35.0.3 + PHP 8.4-FPM + nginx
-- `etzion/mariadb-debian-armv7` — MariaDB 11.8
+- `etzion/nextcloud-ubuntu-armv7` — NextCloud 35.0.3 + PHP 8.3-FPM + nginx
+- `etzion/mariadb-ubuntu-armv7` — MariaDB 10.6
 
 Deploy exactly like the Alpine variant above, with two fixes that apply to
 any compose/run on these NAS:
@@ -180,16 +182,16 @@ any compose/run on these NAS:
 
 ```bash
 DC=/share/CACHEDEV1_DATA/.qpkg/container-station/bin/system-docker
-$DC pull etzion/mariadb-debian-armv7:latest
-$DC pull etzion/nextcloud-debian-armv7:latest
-# then: docker-compose up -d using nextcloud-debian/docker-compose.yml
+$DC pull etzion/mariadb-ubuntu-armv7:latest
+$DC pull etzion/nextcloud-ubuntu-armv7:latest
+# then: docker-compose up -d using nextcloud-ubuntu/docker-compose.yml
 ```
 
 Sanity check + phase diagnostics (the entrypoint prints a `[nc-entrypoint]`
 marker per phase, so a failed start shows where it stopped):
 
 ```bash
-$DC run --rm etzion/nextcloud-debian-armv7:latest 2>&1 | head -20
+$DC run --rm etzion/nextcloud-ubuntu-armv7:latest 2>&1 | head -20
 ```
 
 Notes:
@@ -201,4 +203,5 @@ Notes:
   same data volume — the entrypoint detects the version diff and runs
   `occ upgrade` automatically on start.
 - Security updates for nginx/PHP/MariaDB arrive via the weekly CI rebuild
-  (`.github/workflows/build-trixie.yml`); just pull and recreate.
+  (`.github/workflows/build-ubuntu.yml`); just pull and recreate. Jammy
+  standard security updates run until 04/2027 (Ubuntu Pro ESM to 2032).

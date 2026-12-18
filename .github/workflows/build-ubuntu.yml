@@ -1,27 +1,34 @@
-name: build-trixie
+name: build-ubuntu
 
-# Build the Debian trixie armv7 images and push them to Docker Hub:
-#   - etzion/nextcloud-debian-armv7
-#   - etzion/mariadb-debian-armv7
+# Build the Ubuntu 22.04 jammy armv7 images and push them to Docker Hub:
+#   - etzion/nextcloud-ubuntu-armv7
+#   - etzion/mariadb-ubuntu-armv7
+#
+# WHY ubuntu:22.04: measured exhaustively for the QNAP 32 KB-page kernel
+# constraint (732 base-image ELFs + 218/218 closure packages 64 KB-aligned,
+# 0 broken). Debian trixie was rejected: its base image itself ships broken
+# ELFs (find/xargs/libacl/...) and 23/196 closure packages are 4 KB-aligned.
+# See nextcloud-ubuntu/README.md for the full evidence.
 #
 # Triggers:
-#   - push to the debian_trixie branch
+#   - push to the ubuntu_jammy branch
 #   - workflow_dispatch (manual)
 #   - weekly schedule -> the SECURITY-UPDATE rebuild. Each rebuild runs
 #     `apt-get update && apt-get install`, re-resolving the newest
-#     security-patched PHP / nginx / MariaDB packages from the trixie repos.
-#     `--pull` + a CACHEBUST build-arg force a fresh base image and package
-#     index even if a build cache were warm.
+#     security-patched PHP / nginx / MariaDB packages from the jammy repos
+#     (+ ondrej PPA). `--pull` + a CACHEBUST build-arg force a fresh base
+#     image and package index even if a build cache were warm.
 #
 # NOTE: GitHub only fires `schedule` from the workflow on the repository's
-# DEFAULT branch. While this lives on debian_trixie, use push / workflow_dispatch;
-# the weekly cron activates automatically once the branch is merged to main.
+# DEFAULT branch. While this lives on ubuntu_jammy, use push /
+# workflow_dispatch; the weekly cron activates automatically once the branch
+# is merged to main.
 #
 # Docker Hub credentials: repository secrets DOCKER_HUB_USERNAME / DOCKER_HUB_TOKEN.
 
 on:
   push:
-    branches: [ debian_trixie ]
+    branches: [ ubuntu_jammy ]
   workflow_dispatch:
   schedule:
     - cron: '37 4 * * 1'   # weekly, Monday 04:37 UTC (security rebuild)
@@ -76,10 +83,10 @@ jobs:
 
       - name: Extract NextCloud version
         run: |
-          NC_VER=$(grep -m1 -oP 'NEXTCLOUD_VERSION=\K\d+(?:\.\d+)*' nextcloud-debian/Dockerfile || echo 35.0.3)
+          NC_VER=$(grep -m1 -oP 'NEXTCLOUD_VERSION=\K\d+(?:\.\d+)*' nextcloud-ubuntu/Dockerfile || echo 35.0.3)
           echo "nextcloud_version=${NC_VER}" >> "$GITHUB_ENV"
 
-      - name: Build + push nextcloud-debian-armv7
+      - name: Build + push nextcloud-ubuntu-armv7
         run: |
           set -euo pipefail
           OWNER="${IMAGE_OWNER:-}"
@@ -88,19 +95,19 @@ jobs:
             exit 1
           fi
           NC_VER="${nextcloud_version:-35.0.3}"
-          echo ">> Building nextcloud-debian-armv7 (Debian trixie, NC ${NC_VER})"
+          echo ">> Building nextcloud-ubuntu-armv7 (Ubuntu 22.04 jammy, NC ${NC_VER})"
           docker buildx build \
             --platform linux/arm/v7 \
             --pull \
             --build-arg CACHEBUST="$(date +%s)" \
             --build-arg NEXTCLOUD_VERSION="${NC_VER}" \
             --push \
-            -t "${OWNER}/nextcloud-debian-armv7:latest" \
-            -t "${OWNER}/nextcloud-debian-armv7:${NC_VER}" \
-            -t "${OWNER}/nextcloud-debian-armv7:${NC_VER%%.*}" \
-            ./nextcloud-debian
+            -t "${OWNER}/nextcloud-ubuntu-armv7:latest" \
+            -t "${OWNER}/nextcloud-ubuntu-armv7:${NC_VER}" \
+            -t "${OWNER}/nextcloud-ubuntu-armv7:${NC_VER%%.*}" \
+            ./nextcloud-ubuntu
 
-      - name: Build + push mariadb-debian-armv7
+      - name: Build + push mariadb-ubuntu-armv7
         run: |
           set -euo pipefail
           OWNER="${IMAGE_OWNER:-}"
@@ -108,11 +115,11 @@ jobs:
             echo "::error::Docker Hub owner is not set (IMAGE_OWNER is empty)."
             exit 1
           fi
-          echo ">> Building mariadb-debian-armv7 (Debian trixie)"
+          echo ">> Building mariadb-ubuntu-armv7 (Ubuntu 22.04 jammy)"
           docker buildx build \
             --platform linux/arm/v7 \
             --pull \
             --build-arg CACHEBUST="$(date +%s)" \
             --push \
-            -t "${OWNER}/mariadb-debian-armv7:latest" \
-            ./mariadb-debian
+            -t "${OWNER}/mariadb-ubuntu-armv7:latest" \
+            ./mariadb-ubuntu

@@ -112,20 +112,19 @@ layers and `.deb` packages (PT_LOAD alignment of bash / glibc / loader):
 | Debian bookworm (12) | 4 KB | ❌ breaks | until 06/2028 |
 | Ubuntu 24.04 | 4 KB | ❌ breaks | until 2029 |
 | Debian bullseye (11) | 64 KB | ✅ runs | ❌ EOL 03/2026 |
-| **Debian trixie (13)** | **64 KB** | ✅ **candidate** | **full until 08/2028, LTS until 06/2030** |
-| Ubuntu 22.04 | 64 KB | ✅ runs (community-verified on real NAS) | standard until 04/2027; ESM until 04/2032 via Ubuntu Pro (free for ≤ 5 personal machines) |
+| Debian trixie (13) | mixed | ❌ **rejected** — full scan found 6 broken ELFs in the base image itself (find, xargs, libacl, libbsd, libdb, libgmp) and 23/196 broken packages in the NextCloud/MariaDB closures (libacl1, libargon2-1, libaio1t64, libreadline8t64, libgmp10, …); no rescue in trixie-updates/security | full until 08/2028, LTS until 06/2030 |
+| **Ubuntu 22.04 (jammy)** | **64 KB, uniform** | ✅ **selected** — exhaustive scan: 732 base-image ELFs + 218/218 closure packages (MariaDB 10.6, PHP 8.3 ondrej PPA, nginx, gosu) all clean; matches community table (verified on real NAS) | standard until 04/2027; ESM until 04/2032 via Ubuntu Pro (free for ≤ 5 personal machines) |
 
-Debian trixie ships everything NextCloud needs natively: PHP **8.4**,
-nginx 1.26, MariaDB 11.8. The php8.4-cli, nginx and mariadb-server-core
-armhf `.deb` binaries were also measured SAFE (no 4 KB-aligned objects).
-Freexian offers Extended LTS for trixie until 06/2035 (paid).
+Correction note: an earlier measurement declared trixie a candidate, but it
+only covered a curated subset (bash / glibc / loader). An exhaustive scan of
+every ELF in every package of the full apt dependency closures showed trixie
+mixes toolchains — packages rebuilt for trixie (`+deb13uN`) are 64 KB-aligned,
+but carried-over older binaries are 4 KB-aligned. Trixie is therefore rejected
+despite its attractive support horizon.
 
-Verify on the NAS before migrating:
-
-```bash
-DC=/share/CACHEDEV1_DATA/.qpkg/container-station/bin/system-docker
-$DC run --rm debian:trixie bash -c 'echo TRIXIE_OK'
-```
+The selected base lives on the `ubuntu_jammy` branch (`nextcloud-ubuntu/` and
+`mariadb-ubuntu/`): MariaDB 10.6, nginx 1.18 and PHP 8.3 via the ondrej PPA,
+all prebuilt armhf packages, all measured 64 KB-aligned.
 
 ---
 

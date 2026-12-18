@@ -202,29 +202,33 @@ services:
           memory: 512M
 ```
 
-## 🐳 NextCloud on Debian trixie (recommended for new deployments)
+## 🐳 NextCloud on Ubuntu 22.04 jammy (recommended for new deployments)
 
 The Alpine-3.17-based NextCloud/MariaDB images work on these NAS, but Alpine
-3.17 is EOL. The **`debian_trixie`** branch adds Debian 13 (trixie)-based
+3.17 is EOL. The **`ubuntu_jammy`** branch adds Ubuntu 22.04 (jammy)-based
 images — the recommended base going forward:
 
-- trixie armhf binaries are 64 KB-aligned → they load fine on QNAP's 32 KB-page
-  kernels (verified live: `$DC run --rm debian:trixie bash -c 'echo TRIXIE_OK'`).
-- Security updates until **August 2028** (LTS until June 2030).
-- PHP 8.4, nginx 1.26 and MariaDB 11.8 are prebuilt armhf packages → images
-  build in minutes (no QEMU compilation), and a weekly CI rebuild picks up apt
-  security updates automatically.
+- ubuntu:22.04 was measured exhaustively for the 32 KB-page kernel constraint:
+  732 base-image ELFs and 218/218 packages across the MariaDB 10.6 + PHP 8.3 +
+  nginx + gosu closures are 64 KB-aligned (0 broken). (Debian trixie was
+  measured and REJECTED: its base image itself ships broken ELFs and 23/196
+  closure packages are 4 KB-aligned.)
+- Security updates until **April 2027** (Ubuntu Pro ESM until April 2032,
+  free for <= 5 machines).
+- MariaDB 10.6, nginx 1.18 and PHP 8.3 (ondrej PPA) are prebuilt armhf
+  packages → images build in minutes (no QEMU compilation), and a weekly CI
+  rebuild picks up apt security updates automatically.
 
 | Image | Base | Contents |
 |-------|------|----------|
-| `etzion/nextcloud-debian-armv7` | debian:trixie | NextCloud 35.0.3 + PHP 8.4-FPM + nginx |
-| `etzion/mariadb-debian-armv7` | debian:trixie | MariaDB 11.8 |
+| `etzion/nextcloud-ubuntu-armv7` | ubuntu:22.04 | NextCloud 35.0.3 + PHP 8.3-FPM + nginx |
+| `etzion/mariadb-ubuntu-armv7` | ubuntu:22.04 | MariaDB 10.6 |
 
-Details, compose example and build scripts: [`nextcloud-debian/`](nextcloud-debian/).
-CI: `.github/workflows/build-trixie.yml` (weekly security rebuild) and
-`.github/workflows/check-updates-trixie.yml` (NextCloud auto version bump).
+Details, compose example and build scripts: [`nextcloud-ubuntu/`](nextcloud-ubuntu/).
+CI: `.github/workflows/build-ubuntu.yml` (weekly security rebuild) and
+`.github/workflows/check-updates-ubuntu.yml` (NextCloud auto version bump).
 Note: GitHub scheduled workflows only fire from the default branch, so the
-weekly crons activate once `debian_trixie` is merged to `main`.
+weekly crons activate once `ubuntu_jammy` is merged to `main`.
 
 ## 🛠️ Build from Source
 

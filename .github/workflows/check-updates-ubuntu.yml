@@ -1,17 +1,17 @@
-name: check-updates-trixie
+name: check-updates-ubuntu
 
-# Keep the Debian trixie NextCloud image up to date automatically.
+# Keep the Ubuntu 22.04 jammy NextCloud image up to date automatically.
 #
 # Weekly (or on demand): asks the GitHub API for the latest nextcloud/server
 # release. If it is a PATCH/MINOR bump within the SAME major version as the
 # currently pinned NEXTCLOUD_VERSION, it commits the bump to
-# nextcloud-debian/Dockerfile — and that push triggers build-trixie.yml.
+# nextcloud-ubuntu/Dockerfile — and that push triggers build-ubuntu.yml.
 #
 # Major-version bumps are NOT auto-applied (they may need new PHP extensions
 # or config changes); the job only reports them.
 #
-# The Debian trixie base is never version-pinned: the weekly build-trixie.yml
-# rebuild re-resolves apt security updates on its own. See nextcloud-debian/.
+# The jammy base is never version-pinned: the weekly build-ubuntu.yml rebuild
+# re-resolves apt security updates on its own. See nextcloud-ubuntu/.
 
 on:
   schedule:
@@ -42,7 +42,7 @@ jobs:
             NEW=$(curl -fsSL https://api.github.com/repos/nextcloud/server/releases/latest \
                   | jq -r .tag_name | sed 's/^v//')
           fi
-          CUR=$(grep -m1 -oP 'NEXTCLOUD_VERSION=\K[0-9]+(\.[0-9]+)*' nextcloud-debian/Dockerfile || echo 35.0.3)
+          CUR=$(grep -m1 -oP 'NEXTCLOUD_VERSION=\K[0-9]+(\.[0-9]+)*' nextcloud-ubuntu/Dockerfile || echo 35.0.3)
           echo "current=${CUR}" >> "$GITHUB_OUTPUT"
           echo "latest=${NEW}" >> "$GITHUB_OUTPUT"
           echo "Current: ${CUR}  Latest: ${NEW}"
@@ -64,19 +64,19 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "::warning::NextCloud ${NEW} is a MAJOR bump (current ${CUR})."
             echo "Not auto-applying — review changelog, test on the NAS, then"
-            echo "update NEXTCLOUD_VERSION manually in nextcloud-debian/Dockerfile."
+            echo "update NEXTCLOUD_VERSION manually in nextcloud-ubuntu/Dockerfile."
             exit 0
           fi
-          sed -i "s/^ARG NEXTCLOUD_VERSION=.*/ARG NEXTCLOUD_VERSION=${NEW}/" nextcloud-debian/Dockerfile
+          sed -i "s/^ARG NEXTCLOUD_VERSION=.*/ARG NEXTCLOUD_VERSION=${NEW}/" nextcloud-ubuntu/Dockerfile
           echo "changed=true" >> "$GITHUB_OUTPUT"
           echo "Bumping ${CUR} -> ${NEW}"
 
-      - name: Commit and push (triggers the trixie build)
+      - name: Commit and push (triggers the ubuntu build)
         if: steps.bump.outputs.changed == 'true'
         run: |
           set -euo pipefail
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add nextcloud-debian/Dockerfile
-          git commit -m "chore(trixie): bump NextCloud to ${{ steps.latest.outputs.latest }} (auto)"
+          git add nextcloud-ubuntu/Dockerfile
+          git commit -m "chore(ubuntu): bump NextCloud to ${{ steps.latest.outputs.latest }} (auto)"
           git push

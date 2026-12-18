@@ -1,6 +1,6 @@
 #!/bin/sh
-# Entrypoint for the Debian trixie NextCloud image (/bin/sh = dash).
-# Starts php-fpm8.4 (daemonized, TCP :9000) then execs nginx in the foreground.
+# Entrypoint for the Ubuntu 22.04 jammy NextCloud image (/bin/sh = dash).
+# Starts php-fpm8.3 (daemonized, TCP :9000) then execs nginx in the foreground.
 #
 # Optional unattended setup (skipped if NextCloud config already exists):
 #   NEXTCLOUD_ADMIN_USER      admin username
@@ -20,7 +20,7 @@ trap 'rc=$?; if [ "$rc" -ne 0 ]; then echo "[nc-entrypoint] FAILED with exit cod
 
 NC_ROOT=/var/www/nextcloud
 DATA_DIR="${NC_ROOT}/data"
-FPM_CONF=/etc/php/8.4/fpm/php-fpm-nc.conf
+FPM_CONF=/etc/php/8.3/fpm/php-fpm-nc.conf
 
 # Ensure data dir is writable by www-data
 if [ -d "${DATA_DIR}" ]; then
@@ -29,7 +29,7 @@ if [ -d "${DATA_DIR}" ]; then
 fi
 
 # Run a PHP snippet / occ command as www-data.
-nc_php() { gosu www-data php8.4 "$@"; }
+nc_php() { gosu www-data php8.3 "$@"; }
 
 # Wait until the configured MySQL/MariaDB accepts connections.
 wait_for_db() {
@@ -126,7 +126,7 @@ if [ -f "${NC_ROOT}/config/config.php" ]; then
 fi
 
 # Start php-fpm (daemonized, TCP :9000), then run nginx in the foreground.
-echo "[nc-entrypoint] starting php-fpm8.4 + nginx..."
-php-fpm8.4 --fpm-config "${FPM_CONF}" --daemonize \
-    || { echo "[nc-entrypoint] FATAL: php-fpm8.4 failed to start" >&2; exit 1; }
+echo "[nc-entrypoint] starting php-fpm8.3 + nginx..."
+php-fpm8.3 --fpm-config "${FPM_CONF}" --daemonize \
+    || { echo "[nc-entrypoint] FATAL: php-fpm8.3 failed to start" >&2; exit 1; }
 exec nginx -g 'daemon off;'

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Entrypoint for the Debian trixie MariaDB armv7 image (QNAP, 32 KB pages).
+# Entrypoint for the Ubuntu 22.04 jammy MariaDB armv7 image (QNAP, 32 KB pages).
 #
 # Env (official-image compatible names):
 #   MARIADB_ROOT_PASSWORD   root password set on first run (optional)
