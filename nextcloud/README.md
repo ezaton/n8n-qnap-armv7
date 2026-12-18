@@ -126,25 +126,42 @@ docker buildx create --name b1 --driver docker-container --use
 
 ## Build + push
 
+The image is split into two layers so version bumps are cheap:
+
+| Image | Contents | Changes when | Build time (QEMU) |
+| --- | --- | --- | --- |
+| `nextcloud-base-armv7` (`base/Dockerfile`) | Alpine 3.17 + PHP 8.3 + compiled extensions + nginx + fpm config | PHP/Alpine base changes | ~30 min |
+| `nextcloud-armv7` (`Dockerfile`) | `FROM base` + NextCloud tarball + entrypoint | every NextCloud release | minutes |
+
 Set your Docker Hub (or other registry) user, then:
 
 ```bash
 chmod +x build-and-push.sh
-REG=etzion ./build-and-push.sh nextcloud-armv7 latest 35.0.3
+REG=etzion ./build-and-push.sh 35.0.3        # base skipped by default
 ```
 
-This builds `linux/arm/v7`, pushes `etzion/nextcloud-armv7:latest`, and prints
-the exact pull command for the QNAP.
-
-To pin a NextCloud version / release:
+Force a base rebuild (only when you intentionally touch the PHP/Alpine base):
 
 ```bash
-REG=etzion ./build-and-push.sh nextcloud-armv7 35.0.3 35.0.3 \
-  --build-arg NEXTCLOUD_URL=...   # (edit the Dockerfile ARG for this)
+FORCE_BASE=1 REG=etzion ./build-and-push.sh 35.0.3
 ```
 
-(Or set `NEXTCLOUD_VERSION` and, for a specific patch, override the
-`NEXTCLOUD_URL` build-arg in the Dockerfile.)
+CI uses a registry build cache (`nextcloud-base-armv7:buildcache`) so the base
+layer is reused across runs — the 30-minute extension compilation happens once,
+not on every push.
+
+### Staying up to date automatically
+
+* `check-updates.yml` runs weekly (and on manual dispatch). It asks the GitHub
+  API for the latest `nextcloud/server` release; a same-major bump (e.g.
+  35.0.3 → 35.0.4) is committed automatically, which triggers the armv7 build
+  of the thin app layer only. Major bumps (35 → 36) are only reported, never
+  auto-applied.
+* The Alpine base is **never** auto-bumped — Alpine ≥ 3.18 segfaults on the
+  tested QNAP kernel (see the ceiling section above).
+* On the NAS: pull the new tag and recreate the container; your data volume
+  survives. NextCloud runs `occ upgrade` automatically when the code version
+  is newer than the database version (handled in `entrypoint.sh`).
 
 You can also build via compose:
 

@@ -1,0 +1,83 @@
+name: check-updates
+
+# Keep NextCloud up to date automatically.
+#
+# Weekly (or on demand): asks the GitHub API for the latest nextcloud/server
+# release. If it is a PATCH/MINOR bump within the SAME major version as the
+# currently pinned NEXTCLOUD_VERSION, it commits the bump to
+# nextcloud/Dockerfile — and that push triggers build-armv7.yml, which
+# rebuilds only the thin app layer (the slow base image is not rebuilt).
+#
+# Major-version bumps are NOT auto-applied (they may need new PHP extensions
+# or config changes); the job only reports them.
+#
+# The Alpine base is intentionally NEVER auto-bumped: Alpine >= 3.18
+# segfaults (error 139) on the tested QNAP kernel. See nextcloud/README.md.
+
+on:
+  schedule:
+    - cron: '23 5 * * 1'   # weekly, Monday 05:23 UTC
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Force bump to this NextCloud version (e.g. 35.0.4)'
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Detect latest NextCloud release
+        id: latest
+        run: |
+          set -euo pipefail
+          if [ -n "${{ inputs.version }}" ]; then
+            NEW="${{ inputs.version }}"
+          else
+            NEW=$(curl -fsSL https://api.github.com/repos/nextcloud/server/releases/latest \
+                  | jq -r .tag_name | sed 's/^v//')
+          fi
+          CUR=$(grep -m1 -oP 'NEXTCLOUD_VERSION=\K[0-9]+(\.[0-9]+)*' nextcloud/Dockerfile || echo 35.0.3)
+          echo "current=${CUR}" >> "$GITHUB_OUTPUT"
+          echo "latest=${NEW}" >> "$GITHUB_OUTPUT"
+          echo "Current: ${CUR}  Latest: ${NEW}"
+
+      - name: Bump version in Dockerfile (same-major only)
+        id: bump
+        run: |
+          set -euo pipefail
+          CUR="${{ steps.latest.outputs.current }}"
+          NEW="${{ steps.latest.outputs.latest }}"
+          CUR_MAJOR="${CUR%%.*}"
+          NEW_MAJOR="${NEW%%.*}"
+          if [ "$NEW" = "$CUR" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Already on ${CUR} — nothing to do."
+            exit 0
+          fi
+          if [ "$CUR_MAJOR" != "$NEW_MAJOR" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::NextCloud ${NEW} is a MAJOR bump (current ${CUR})."
+            echo "Not auto-applying — review changelog, test on the NAS, then"
+            echo "update NEXTCLOUD_VERSION manually in nextcloud/Dockerfile."
+            exit 0
+          fi
+          sed -i "s/^ARG NEXTCLOUD_VERSION=.*/ARG NEXTCLOUD_VERSION=${NEW}/" nextcloud/Dockerfile
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "Bumping ${CUR} -> ${NEW}"
+
+      - name: Commit and push (triggers the armv7 build)
+        if: steps.bump.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add nextcloud/Dockerfile
+          git commit -m "chore: bump NextCloud to ${{ steps.latest.outputs.latest }} (auto)"
+          git push

@@ -88,6 +88,31 @@ if [ ! -f "${NC_ROOT}/config/config.php" ]; then
     fi
 fi
 
+# ---- Upgrade an existing install when the image ships newer code ------------
+# (auto-bumped images land on the NAS; occ upgrade migrates the DB)
+if [ -f "${NC_ROOT}/config/config.php" ]; then
+    CODE_VER=$(sed -n "s/.*\\\$version *= *'\([0-9.]*\)'.*/\1/p" "${NC_ROOT}/version.php" | head -n1)
+    INST_VER=$(su-exec www-data php occ status 2>/dev/null | awk -F': ' '/version:/ {print $2; exit}')
+    if [ -n "${CODE_VER}" ] && [ -n "${INST_VER}" ] && [ "${CODE_VER}" != "${INST_VER}" ]; then
+        echo "[nc-entrypoint] upgrading NextCloud ${INST_VER} -> ${CODE_VER}..."
+        if [ "${DB_TYPE:-sqlite}" = "mysql" ] || [ "${DB_TYPE:-sqlite}" = "mariadb" ]; then
+            i=0
+            until su-exec www-data php -r '
+                $c = @new mysqli(getenv("MYSQL_HOST"), getenv("MYSQL_USER"), getenv("MYSQL_PASSWORD"));
+                exit($c && !$c->connect_error ? 0 : 1);
+            ' 2>/dev/null; do
+                i=$((i + 1)); [ "$i" -ge 60 ] && { echo "ERROR: DB not reachable for upgrade." >&2; break; }
+                sleep 2
+            done
+        fi
+        su-exec www-data php occ maintenance:mode --on 2>/dev/null || true
+        su-exec www-data php occ upgrade --no-interaction 2>&1 \
+            || echo "[nc-entrypoint] WARN: occ upgrade failed (continuing)" >&2
+        su-exec www-data php occ maintenance:mode --off 2>/dev/null || true
+        echo "[nc-entrypoint] upgrade step done."
+    fi
+fi
+
 # Start php-fpm as a daemon, then run nginx in the foreground
 echo "[nc-entrypoint] starting php-fpm + nginx..."
 php-fpm || /usr/local/sbin/php-fpm
