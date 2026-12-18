@@ -35,12 +35,13 @@ services:
     container_name: nextcloud
     restart: unless-stopped
     ports:
-      - "8080:80"
+      - "8080:80"   # NOTE: port 80 on QNAP is usually taken by the
+                    # built-in Web Server; 8080 avoids the conflict
     depends_on:
       mariadb:
         condition: service_healthy
     environment:
-      - TZ=Europe/Berlin
+      - TZ=Asia/Jerusalem   # "Israel" is not a valid tzdata ID
       # --- Backend selection (entrypoint.sh) ---
       - DB_TYPE=mysql
       - MYSQL_HOST=mariadb              # compose service name (DNS alias)

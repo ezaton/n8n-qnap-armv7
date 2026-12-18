@@ -11,11 +11,17 @@
 #   backend (see docker-compose.yml).
 set -e
 
+# Phase logging: makes startup diagnosable even when the container dies
+# (an "error 139 with no logs" run will at least show how far it got).
+echo "[nc-entrypoint] $(date -u '+%Y-%m-%d %H:%M:%S') starting (arch: $(uname -m), pid $$)"
+trap 'rc=$?; if [ "$rc" -ne 0 ]; then echo "[nc-entrypoint] FAILED with exit code $rc at phase marker above" >&2; fi' EXIT
+
 NC_ROOT=/var/www/nextcloud
 DATA_DIR="${NC_ROOT}/data"
 
 # Ensure data dir is writable by www-data
 if [ -d "${DATA_DIR}" ]; then
+    echo "[nc-entrypoint] fixing data dir ownership..."
     chown -R www-data:www-data "${DATA_DIR}" 2>/dev/null || true
 fi
 
@@ -83,5 +89,6 @@ if [ ! -f "${NC_ROOT}/config/config.php" ]; then
 fi
 
 # Start php-fpm as a daemon, then run nginx in the foreground
+echo "[nc-entrypoint] starting php-fpm + nginx..."
 php-fpm || /usr/local/sbin/php-fpm
 exec nginx -g 'daemon off;'
