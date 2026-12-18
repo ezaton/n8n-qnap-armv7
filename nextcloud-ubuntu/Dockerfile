@@ -20,8 +20,8 @@
 #     until 2032 (free for <= 5 machines). Better than EOL Alpine 3.17.
 #
 # PHP 8.3 comes from the ondrej/php PPA (jammy's native PHP is 8.1, too old for
-# NextCloud 35). The PPA signing key is fetched from keyserver.ubuntu.com and
-# dearmored with gpg (closure measured clean: 22 packages, 0 broken ELFs).
+# NextCloud 35). The PPA signing key is bundled as a pre-dearmored binary
+# keyring (nextcloud-ubuntu/ondrej-php.gpg) — no keyserver fetch, no gnupg.
 #
 # SECURITY UPDATES: rebuilt periodically (weekly CI, see
 #   .github/workflows/build-ubuntu.yml). Each rebuild runs `apt-get update &&
@@ -45,25 +45,33 @@ ENV DEBIAN_FRONTEND=noninteractive
 # to re-run and pick up fresh security updates on rebuild.
 ARG CACHEBUST=0
 
-# ---- base tools + ondrej PPA (PHP 8.3 for jammy) ---------------------------
-# gpg is only needed at build time to dearmor the PPA signing key.
+# ---- ondrej PPA (PHP 8.3 for jammy) ----------------------------------------
+# The PPA signing key is BUNDLED (dearmored binary keyring, fingerprint
+# B8DC7E53946656EFBCE4C1DD71DAEAAB4AD4CAB6, "Launchpad PPA for Ondrej Surý"),
+# so the build needs no keyserver fetch and no gnupg — deterministic and
+# network-independent. The PPA's InRelease also carries an older second
+# signature (key 14AA40EC...); apt tolerates that as long as one signature
+# verifies (apt's own integration tests confirm this behavior).
 # NOTE: https for ppa.launchpad.net works from CI; some home networks with a
 # TLS-intercepting proxy need http:// here (cert hostname mismatch).
-RUN echo "cachebust=${CACHEBUST}" \
-    && apt-get update \
-    && apt-get install -y --no-install-recommends \
-        ca-certificates curl gnupg \
-    && curl -fsSL \
-        'https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xB8DC7E53946656EFBCE4C1DD71DAEAAB4AD4CAB6' \
-        -o /tmp/ondrej-php.asc \
-    && gpg --batch --yes --dearmor -o /usr/share/keyrings/ondrej-php.gpg /tmp/ondrej-php.asc \
-    && rm -f /tmp/ondrej-php.asc \
-    && echo "deb [signed-by=/usr/share/keyrings/ondrej-php.gpg] https://ppa.launchpad.net/ondrej/php/ubuntu/ jammy main" \
+COPY ondrej-php.gpg /usr/share/keyrings/ondrej-php.gpg
+RUN echo "deb [signed-by=/usr/share/keyrings/ondrej-php.gpg] https://ppa.launchpad.net/ondrej/php/ubuntu/ jammy main" \
         > /etc/apt/sources.list.d/ondrej-php.list
+
+# ---- base tools -------------------------------------------------------------
+RUN echo "[docker] cachebust=${CACHEBUST}" \
+    && echo "[docker] apt update (base)..." \
+    && apt-get update \
+    && echo "[docker] install base tools..." \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates curl \
+    && rm -rf /var/lib/apt/lists/*
 
 # ---- system + PHP 8.3 stack (prebuilt armhf packages; no compilation) -------
 # gosu = privilege drop for `occ` (jammy universe; the su-exec analog).
-RUN apt-get update \
+RUN echo "[docker] apt update (jammy + PPA)..." \
+    && apt-get update \
+    && echo "[docker] install nginx + gosu + php8.3 stack..." \
     && apt-get install -y --no-install-recommends \
         nginx \
         gosu \
@@ -72,6 +80,7 @@ RUN apt-get update \
         php8.3-zip php8.3-bcmath php8.3-curl php8.3-mysql \
         php8.3-sqlite3 php8.3-bz2 \
         bzip2 tzdata \
+    && echo "[docker] php stack installed: $(php8.3 -v 2>&1 | head -n1)" \
     && rm -rf /var/lib/apt/lists/*
 
 # ---- PHP runtime tuning (fpm + cli) ----------------------------------------

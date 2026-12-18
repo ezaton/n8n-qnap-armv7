@@ -23,7 +23,7 @@ dependency closures, not a curated subset):
 | Alpine >= 3.18 | 4 KB-aligned | **error 139** |
 | Debian bookworm / Ubuntu 24.04 | 4 KB-aligned | **error 139** |
 | Debian trixie | base image itself: 6 broken ELFs (`find`, `xargs`, `libacl`, `libbsd`, `libdb-5.3`, `libgmp`); closures: 23/196 packages broken (`libacl1`→sed/php-fpm, `libargon2-1`→php, `libaio1t64`→mariadbd, `libreadline8t64`→client, `libgmp10`, gd chain) | **rejected** — no rescue in trixie-updates/security |
-| **Ubuntu 22.04 jammy** | base image: 732 ELFs, **0 broken**; closures: **218/218 packages clean** (MariaDB 10.6, PHP 8.3 via ondrej PPA, nginx, gosu, curl); `gpg` closure 22/22 clean | **works — measured** |
+| **Ubuntu 22.04 jammy** | base image: 732 ELFs, **0 broken**; closures: **218/218 packages clean** (MariaDB 10.6, PHP 8.3 via ondrej PPA, nginx, gosu, curl); ondrej PPA signing key bundled in the repo (`ondrej-php.gpg`) so no keyserver/gnupg dependency at build time | **works — measured** |
 
 Why trixie failed despite `TRIXIE_OK`: the earlier check only measured a
 curated subset (bash/ld/libc). Trixie mixes toolchains — packages rebuilt for
