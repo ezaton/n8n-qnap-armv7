@@ -1,0 +1,7 @@
+.git
+.gitignore
+*.md
+!README.md
+docker-compose.yml
+build-and-push.sh
+data

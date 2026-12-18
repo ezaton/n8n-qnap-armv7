@@ -202,6 +202,30 @@ services:
           memory: 512M
 ```
 
+## 🐳 NextCloud on Debian trixie (recommended for new deployments)
+
+The Alpine-3.17-based NextCloud/MariaDB images work on these NAS, but Alpine
+3.17 is EOL. The **`debian_trixie`** branch adds Debian 13 (trixie)-based
+images — the recommended base going forward:
+
+- trixie armhf binaries are 64 KB-aligned → they load fine on QNAP's 32 KB-page
+  kernels (verified live: `$DC run --rm debian:trixie bash -c 'echo TRIXIE_OK'`).
+- Security updates until **August 2028** (LTS until June 2030).
+- PHP 8.4, nginx 1.26 and MariaDB 11.8 are prebuilt armhf packages → images
+  build in minutes (no QEMU compilation), and a weekly CI rebuild picks up apt
+  security updates automatically.
+
+| Image | Base | Contents |
+|-------|------|----------|
+| `etzion/nextcloud-debian-armv7` | debian:trixie | NextCloud 35.0.3 + PHP 8.4-FPM + nginx |
+| `etzion/mariadb-debian-armv7` | debian:trixie | MariaDB 11.8 |
+
+Details, compose example and build scripts: [`nextcloud-debian/`](nextcloud-debian/).
+CI: `.github/workflows/build-trixie.yml` (weekly security rebuild) and
+`.github/workflows/check-updates-trixie.yml` (NextCloud auto version bump).
+Note: GitHub scheduled workflows only fire from the default branch, so the
+weekly crons activate once `debian_trixie` is merged to `main`.
+
 ## 🛠️ Build from Source
 
 ### Prerequisites (Linux Mint/Ubuntu/Debian)

@@ -160,3 +160,45 @@ $DC pull etzion/nextcloud-armv7:latest
 $DC stop nc && $DC rm nc
 $DC run -d --name nc ... <same flags as before> ...
 ```
+
+---
+
+## Debian trixie variant (recommended going forward)
+
+The `debian_trixie` branch ships the same stack on `debian:trixie`
+(Debian 13), which also loads on 32 KB-page kernels (verified: `TRIXIE_OK`)
+and receives security updates until 08/2028. Images:
+
+- `etzion/nextcloud-debian-armv7` — NextCloud 35.0.3 + PHP 8.4-FPM + nginx
+- `etzion/mariadb-debian-armv7` — MariaDB 11.8
+
+Deploy exactly like the Alpine variant above, with two fixes that apply to
+any compose/run on these NAS:
+
+- publish on **8080:80** (QNAP Web Server owns port 80);
+- use `TZ=Asia/Jerusalem` (`Israel` is not a valid tzdata ID).
+
+```bash
+DC=/share/CACHEDEV1_DATA/.qpkg/container-station/bin/system-docker
+$DC pull etzion/mariadb-debian-armv7:latest
+$DC pull etzion/nextcloud-debian-armv7:latest
+# then: docker-compose up -d using nextcloud-debian/docker-compose.yml
+```
+
+Sanity check + phase diagnostics (the entrypoint prints a `[nc-entrypoint]`
+marker per phase, so a failed start shows where it stopped):
+
+```bash
+$DC run --rm etzion/nextcloud-debian-armv7:latest 2>&1 | head -20
+```
+
+Notes:
+
+- The MariaDB container keeps root on `unix_socket` auth **in addition to**
+  any `MARIADB_ROOT_PASSWORD`, so the healthcheck (`mariadb-admin ping`)
+  works passwordless.
+- Updating NextCloud: pull the newer image and recreate the container with the
+  same data volume — the entrypoint detects the version diff and runs
+  `occ upgrade` automatically on start.
+- Security updates for nginx/PHP/MariaDB arrive via the weekly CI rebuild
+  (`.github/workflows/build-trixie.yml`); just pull and recreate.

@@ -1,0 +1,57 @@
+# docker-compose.yml — deploy reference for the Debian trixie armv7 images.
+#
+# Functional example: NextCloud + MariaDB backend (recommended for multi-user
+# setups). For a single-user SQLite-only deployment, drop the `mariadb` service
+# and the DB_* / MYSQL_* variables from `nextcloud`.
+#
+# These images are built on Debian trixie (64 KB-aligned binaries, supported to
+# 2028 + LTS 2030) instead of Alpine 3.17. They are rebuilt periodically to pick
+# up security updates. On the QNAP, system-docker/Container Station runs compose
+# directly against the *pulled* image (no build step on the NAS).
+#
+# Deploy:
+#   mkdir -p /share/CACHEDEV1_DATA/nextcloud_data /share/CACHEDEV1_DATA/nextcloud-mariadb
+#   docker compose up -d
+services:
+  mariadb:
+    image: etzion/mariadb-debian-armv7:latest   # Debian trixie build (official mariadb has no armv7)
+    container_name: nextcloud-mariadb
+    restart: unless-stopped
+    environment:
+      - MARIADB_ROOT_PASSWORD=changeme-root        # change this!
+      - MARIADB_DATABASE=nextcloud
+      - MARIADB_USER=nextcloud
+      - MARIADB_PASSWORD=changeme-nextcloud        # change this!
+    volumes:
+      - /share/CACHEDEV1_DATA/nextcloud-mariadb:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mariadb-admin", "ping", "--silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  nextcloud:
+    image: docker.io/etzion/nextcloud-debian-armv7:latest
+    container_name: nextcloud
+    restart: unless-stopped
+    ports:
+      - "8080:80"   # NOTE: port 80 on QNAP is usually taken by the
+                    # built-in Web Server; 8080 avoids the conflict
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      - TZ=Asia/Jerusalem   # "Israel" is not a valid tzdata ID
+      # --- Backend selection (entrypoint.sh) ---
+      - DB_TYPE=mysql
+      - MYSQL_HOST=mariadb              # compose service name (DNS alias)
+      - MYSQL_DATABASE=nextcloud
+      - MYSQL_USER=nextcloud
+      - MYSQL_PASSWORD=changeme-nextcloud  # must match MARIADB_PASSWORD above
+      # --- Unattended first-run install ---
+      - NEXTCLOUD_ADMIN_USER=admin
+      - NEXTCLOUD_ADMIN_PASSWORD=change-me
+      - NEXTCLOUD_TRUSTED_DOMAINS=nc.home.local
+    volumes:
+      - /share/CACHEDEV1_DATA/nextcloud_data:/var/www/nextcloud/data
