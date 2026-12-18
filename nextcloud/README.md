@@ -99,6 +99,34 @@ build-arg, and php-fpm is bound to `127.0.0.1` (not externally reachable).
 If QNAP ever fixes the kernel page size in a future QTS, the ceiling
 disappears — re-run the bisect above.
 
+### Choosing a future base OS (not EOL, security updates for years)
+
+The 3.17 pin works but is EOL. Any replacement base must ship binaries
+aligned ≥ 32 KB (root cause above). Measured from the actual armhf image
+layers and `.deb` packages (PT_LOAD alignment of bash / glibc / loader):
+
+| Base | Alignment | Verdict | Security support |
+|---|---|---|---|
+| Alpine ≤ 3.17 | 64 KB | ✅ runs | ❌ EOL |
+| Alpine ≥ 3.18 | 4 KB (loader broken) | ❌ error 139 | supported |
+| Debian bookworm (12) | 4 KB | ❌ breaks | until 06/2028 |
+| Ubuntu 24.04 | 4 KB | ❌ breaks | until 2029 |
+| Debian bullseye (11) | 64 KB | ✅ runs | ❌ EOL 03/2026 |
+| **Debian trixie (13)** | **64 KB** | ✅ **candidate** | **full until 08/2028, LTS until 06/2030** |
+| Ubuntu 22.04 | 64 KB | ✅ runs (community-verified on real NAS) | standard until 04/2027; ESM until 04/2032 via Ubuntu Pro (free for ≤ 5 personal machines) |
+
+Debian trixie ships everything NextCloud needs natively: PHP **8.4**,
+nginx 1.26, MariaDB 11.8. The php8.4-cli, nginx and mariadb-server-core
+armhf `.deb` binaries were also measured SAFE (no 4 KB-aligned objects).
+Freexian offers Extended LTS for trixie until 06/2035 (paid).
+
+Verify on the NAS before migrating:
+
+```bash
+DC=/share/CACHEDEV1_DATA/.qpkg/container-station/bin/system-docker
+$DC run --rm debian:trixie bash -c 'echo TRIXIE_OK'
+```
+
 ---
 
 ## What you need to install (on the machine that BUILDS the image)
