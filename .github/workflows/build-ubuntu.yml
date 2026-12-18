@@ -34,8 +34,8 @@ on:
     - cron: '37 4 * * 1'   # weekly, Monday 04:37 UTC (security rebuild)
 
 permissions:
-  contents: read
-  packages: write
+  contents: write   # write: a failed build commits its log tail to the branch
+  packages: write   #          (diagnostics; [skip ci] prevents a loop)
 
 env:
   REGISTRY: docker.io
@@ -88,7 +88,7 @@ jobs:
 
       - name: Build + push nextcloud-ubuntu-armv7
         run: |
-          set -euo pipefail
+          set -uo pipefail
           OWNER="${IMAGE_OWNER:-}"
           if [ -z "${OWNER}" ]; then
             echo "::error::Docker Hub owner is not set (IMAGE_OWNER is empty)."
@@ -96,30 +96,58 @@ jobs:
           fi
           NC_VER="${nextcloud_version:-35.0.3}"
           echo ">> Building nextcloud-ubuntu-armv7 (Ubuntu 22.04 jammy, NC ${NC_VER})"
+          set +e
           docker buildx build \
             --platform linux/arm/v7 \
             --pull \
+            --progress=plain \
             --build-arg CACHEBUST="$(date +%s)" \
             --build-arg NEXTCLOUD_VERSION="${NC_VER}" \
             --push \
             -t "${OWNER}/nextcloud-ubuntu-armv7:latest" \
             -t "${OWNER}/nextcloud-ubuntu-armv7:${NC_VER}" \
             -t "${OWNER}/nextcloud-ubuntu-armv7:${NC_VER%%.*}" \
-            ./nextcloud-ubuntu
+            ./nextcloud-ubuntu 2>&1 | tee /tmp/nc-build.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::nextcloud-ubuntu build failed (exit $rc); committing log tail to the branch."
+            tail -n 250 /tmp/nc-build.log > ci-build-log-nextcloud.txt
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add ci-build-log-nextcloud.txt
+            git commit -m "ci: capture failed nextcloud-ubuntu build log [skip ci]"
+            git push
+            exit 1
+          fi
 
       - name: Build + push mariadb-ubuntu-armv7
         run: |
-          set -euo pipefail
+          set -uo pipefail
           OWNER="${IMAGE_OWNER:-}"
           if [ -z "${OWNER}" ]; then
             echo "::error::Docker Hub owner is not set (IMAGE_OWNER is empty)."
             exit 1
           fi
           echo ">> Building mariadb-ubuntu-armv7 (Ubuntu 22.04 jammy)"
+          set +e
           docker buildx build \
             --platform linux/arm/v7 \
             --pull \
+            --progress=plain \
             --build-arg CACHEBUST="$(date +%s)" \
             --push \
             -t "${OWNER}/mariadb-ubuntu-armv7:latest" \
-            ./mariadb-ubuntu
+            ./mariadb-ubuntu 2>&1 | tee /tmp/mariadb-build.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::mariadb-ubuntu build failed (exit $rc); committing log tail to the branch."
+            tail -n 250 /tmp/mariadb-build.log > ci-build-log-mariadb.txt
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add ci-build-log-mariadb.txt
+            git commit -m "ci: capture failed mariadb-ubuntu build log [skip ci]"
+            git push
+            exit 1
+          fi
