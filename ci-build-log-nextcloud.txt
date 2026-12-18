@@ -1,0 +1,250 @@
+#3 DONE 0.0s
+
+#2 resolve image config for docker-image://docker.io/docker/dockerfile:1
+#2 DONE 0.8s
+
+#4 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#4 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 done
+#4 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 7.34MB / 15.19MB 0.2s
+#4 sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 15.19MB / 15.19MB 0.2s done
+#4 extracting sha256:03f648a05b5780c2a0e4b43c93eb1838c6b9b32131b25f4199f42a788d106315 0.1s done
+#4 DONE 0.3s
+
+#5 [auth] library/ubuntu:pull token for registry-1.docker.io
+#5 DONE 0.0s
+
+#6 [internal] load metadata for docker.io/library/ubuntu:22.04
+#6 DONE 0.7s
+
+#7 [internal] load .dockerignore
+#7 transferring context: 113B done
+#7 DONE 0.0s
+
+#8 [internal] load build context
+#8 transferring context: 9.28kB done
+#8 DONE 0.0s
+
+#9 [ 1/15] FROM docker.io/library/ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f
+#9 resolve docker.io/library/ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f done
+#9 sha256:1c713bb9af5e0b2b43d4a5e7f3d1ce38fa8088b249dee3a52de9fb19818a61e4 26.98MB / 26.98MB 0.2s
+#9 sha256:1c713bb9af5e0b2b43d4a5e7f3d1ce38fa8088b249dee3a52de9fb19818a61e4 26.98MB / 26.98MB 0.2s done
+#9 extracting sha256:1c713bb9af5e0b2b43d4a5e7f3d1ce38fa8088b249dee3a52de9fb19818a61e4
+#9 extracting sha256:1c713bb9af5e0b2b43d4a5e7f3d1ce38fa8088b249dee3a52de9fb19818a61e4 0.6s done
+#9 DONE 0.8s
+
+#10 [ 2/15] COPY ondrej-php.gpg /usr/share/keyrings/ondrej-php.gpg
+#10 DONE 0.1s
+
+#11 [ 3/15] RUN echo "deb [signed-by=/usr/share/keyrings/ondrej-php.gpg] http://ppa.launchpad.net/ondrej/php/ubuntu/ jammy main"         > /etc/apt/sources.list.d/ondrej-php.list
+#11 DONE 0.1s
+
+#12 [ 4/15] RUN echo "[docker] cachebust=1797617076"     && echo "[docker] apt update (base)..."     && apt-get update     && echo "[docker] install base tools..."     && apt-get install -y --no-install-recommends         ca-certificates curl     && rm -rf /var/lib/apt/lists/*
+#12 0.104 [docker] cachebust=1797617076
+#12 0.104 [docker] apt update (base)...
+#12 1.040 Get:1 http://ppa.launchpad.net/ondrej/php/ubuntu jammy InRelease [24.6 kB]
+#12 1.041 Get:2 http://ports.ubuntu.com/ubuntu-ports jammy InRelease [270 kB]
+#12 1.907 Get:3 http://ports.ubuntu.com/ubuntu-ports jammy-updates InRelease [128 kB]
+#12 2.116 Get:4 http://ports.ubuntu.com/ubuntu-ports jammy-backports InRelease [127 kB]
+#12 2.325 Get:5 http://ports.ubuntu.com/ubuntu-ports jammy-security InRelease [129 kB]
+#12 2.716 Get:6 http://ppa.launchpad.net/ondrej/php/ubuntu jammy/main armhf Packages [364 kB]
+#12 4.827 Get:7 http://ports.ubuntu.com/ubuntu-ports jammy/universe armhf Packages [16.8 MB]
+#12 5.752 Get:8 http://ports.ubuntu.com/ubuntu-ports jammy/restricted armhf Packages [13.3 kB]
+#12 5.835 Get:9 http://ports.ubuntu.com/ubuntu-ports jammy/main armhf Packages [1701 kB]
+#12 5.952 Get:10 http://ports.ubuntu.com/ubuntu-ports jammy/multiverse armhf Packages [199 kB]
+#12 6.942 Get:11 http://ports.ubuntu.com/ubuntu-ports jammy-updates/multiverse armhf Packages [7723 B]
+#12 7.019 Get:12 http://ports.ubuntu.com/ubuntu-ports jammy-updates/universe armhf Packages [1332 kB]
+#12 7.135 Get:13 http://ports.ubuntu.com/ubuntu-ports jammy-updates/main armhf Packages [1967 kB]
+#12 7.272 Get:14 http://ports.ubuntu.com/ubuntu-ports jammy-updates/restricted armhf Packages [29.7 kB]
+#12 9.074 Get:15 http://ports.ubuntu.com/ubuntu-ports jammy-backports/universe armhf Packages [33.7 kB]
+#12 9.148 Get:16 http://ports.ubuntu.com/ubuntu-ports jammy-backports/main armhf Packages [82.4 kB]
+#12 11.03 Get:17 http://ports.ubuntu.com/ubuntu-ports jammy-security/restricted armhf Packages [26.7 kB]
+#12 11.10 Get:18 http://ports.ubuntu.com/ubuntu-ports jammy-security/main armhf Packages [1709 kB]
+#12 11.20 Get:19 http://ports.ubuntu.com/ubuntu-ports jammy-security/multiverse armhf Packages [4390 B]
+#12 11.27 Get:20 http://ports.ubuntu.com/ubuntu-ports jammy-security/universe armhf Packages [1051 kB]
+#12 11.59 Fetched 26.0 MB in 11s (2329 kB/s)
+#12 11.59 Reading package lists...
+#12 18.14 [docker] install base tools...
+#12 18.66 Reading package lists...
+#12 25.14 Building dependency tree...
+#12 25.82 Reading state information...
+#12 26.39 The following additional packages will be installed:
+#12 26.39   libbrotli1 libcurl4 libldap-2.5-0 libnghttp2-14 libpsl5 librtmp1 libsasl2-2
+#12 26.39   libsasl2-modules-db libssh-4 openssl
+#12 26.40 Recommended packages:
+#12 26.40   libldap-common publicsuffix libsasl2-modules
+#12 26.63 The following NEW packages will be installed:
+#12 26.63   ca-certificates curl libbrotli1 libcurl4 libldap-2.5-0 libnghttp2-14 libpsl5
+#12 26.63   librtmp1 libsasl2-2 libsasl2-modules-db libssh-4 openssl
+#12 27.08 0 upgraded, 12 newly installed, 0 to remove and 4 not upgraded.
+#12 27.08 Need to get 2610 kB of archives.
+#12 27.08 After this operation, 5026 kB of additional disk space will be used.
+#12 27.08 Get:1 http://ports.ubuntu.com/ubuntu-ports jammy-updates/main armhf openssl armhf 3.0.2-0ubuntu1.31 [1153 kB]
+#12 27.61 Get:2 http://ports.ubuntu.com/ubuntu-ports jammy-updates/main armhf ca-certificates all 20261130ubuntu0.22.04.1 [131 kB]
+#12 27.62 Get:3 http://ports.ubuntu.com/ubuntu-ports jammy-updates/main armhf libnghttp2-14 armhf 1.43.0-1ubuntu0.5 [71.1 kB]
+#12 27.62 Get:4 http://ports.ubuntu.com/ubuntu-ports jammy/main armhf libpsl5 armhf 0.21.0-1.2build2 [56.9 kB]
+#12 27.63 Get:5 http://ports.ubuntu.com/ubuntu-ports jammy-updates/main armhf libbrotli1 armhf 1.0.9-2ubuntu0.1 [306 kB]
+#12 27.64 Get:6 http://ports.ubuntu.com/ubuntu-ports jammy-updates/main armhf libsasl2-modules-db armhf 2.1.27+dfsg2-3ubuntu1.4 [19.1 kB]
+#12 27.64 Get:7 http://ports.ubuntu.com/ubuntu-ports jammy-updates/main armhf libsasl2-2 armhf 2.1.27+dfsg2-3ubuntu1.4 [50.8 kB]
+#12 27.65 Get:8 http://ports.ubuntu.com/ubuntu-ports jammy-updates/main armhf libldap-2.5-0 armhf 2.5.20+dfsg-0ubuntu0.22.04.1 [160 kB]
+#12 27.65 Get:9 http://ports.ubuntu.com/ubuntu-ports jammy/main armhf librtmp1 armhf 2.4+20151223.gitfa8646d.1-2build4 [52.8 kB]
+#12 27.66 Get:10 http://ports.ubuntu.com/ubuntu-ports jammy-updates/main armhf libssh-4 armhf 0.9.6-2ubuntu0.22.04.9 [166 kB]
+#12 27.67 Get:11 http://ports.ubuntu.com/ubuntu-ports jammy-updates/main armhf libcurl4 armhf 7.81.0-1ubuntu1.32 [256 kB]
+#12 27.74 Get:12 http://ports.ubuntu.com/ubuntu-ports jammy-updates/main armhf curl armhf 7.81.0-1ubuntu1.32 [188 kB]
+#12 28.59 debconf: delaying package configuration, since apt-utils is not installed
+#12 28.75 Fetched 2610 kB in 1s (2374 kB/s)
+#12 28.96 Selecting previously unselected package openssl.
+#12 28.96 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 4388 files and directories currently installed.)
+#12 28.98 Preparing to unpack .../00-openssl_3.0.2-0ubuntu1.31_armhf.deb ...
+#12 28.98 Unpacking openssl (3.0.2-0ubuntu1.31) ...
+#12 29.28 Selecting previously unselected package ca-certificates.
+#12 29.28 Preparing to unpack .../01-ca-certificates_20261130ubuntu0.22.04.1_all.deb ...
+#12 29.28 Unpacking ca-certificates (20261130ubuntu0.22.04.1) ...
+#12 29.55 Selecting previously unselected package libnghttp2-14:armhf.
+#12 29.55 Preparing to unpack .../02-libnghttp2-14_1.43.0-1ubuntu0.5_armhf.deb ...
+#12 29.55 Unpacking libnghttp2-14:armhf (1.43.0-1ubuntu0.5) ...
+#12 29.79 Selecting previously unselected package libpsl5:armhf.
+#12 29.79 Preparing to unpack .../03-libpsl5_0.21.0-1.2build2_armhf.deb ...
+#12 29.79 Unpacking libpsl5:armhf (0.21.0-1.2build2) ...
+#12 30.04 Selecting previously unselected package libbrotli1:armhf.
+#12 30.04 Preparing to unpack .../04-libbrotli1_1.0.9-2ubuntu0.1_armhf.deb ...
+#12 30.04 Unpacking libbrotli1:armhf (1.0.9-2ubuntu0.1) ...
+#12 30.29 Selecting previously unselected package libsasl2-modules-db:armhf.
+#12 30.29 Preparing to unpack .../05-libsasl2-modules-db_2.1.27+dfsg2-3ubuntu1.4_armhf.deb ...
+#12 30.30 Unpacking libsasl2-modules-db:armhf (2.1.27+dfsg2-3ubuntu1.4) ...
+#12 30.54 Selecting previously unselected package libsasl2-2:armhf.
+#12 30.54 Preparing to unpack .../06-libsasl2-2_2.1.27+dfsg2-3ubuntu1.4_armhf.deb ...
+#12 30.55 Unpacking libsasl2-2:armhf (2.1.27+dfsg2-3ubuntu1.4) ...
+#12 30.78 Selecting previously unselected package libldap-2.5-0:armhf.
+#12 30.78 Preparing to unpack .../07-libldap-2.5-0_2.5.20+dfsg-0ubuntu0.22.04.1_armhf.deb ...
+#12 30.79 Unpacking libldap-2.5-0:armhf (2.5.20+dfsg-0ubuntu0.22.04.1) ...
+#12 31.03 Selecting previously unselected package librtmp1:armhf.
+#12 31.03 Preparing to unpack .../08-librtmp1_2.4+20151223.gitfa8646d.1-2build4_armhf.deb ...
+#12 31.03 Unpacking librtmp1:armhf (2.4+20151223.gitfa8646d.1-2build4) ...
+#12 31.26 Selecting previously unselected package libssh-4:armhf.
+#12 31.26 Preparing to unpack .../09-libssh-4_0.9.6-2ubuntu0.22.04.9_armhf.deb ...
+#12 31.27 Unpacking libssh-4:armhf (0.9.6-2ubuntu0.22.04.9) ...
+#12 31.51 Selecting previously unselected package libcurl4:armhf.
+#12 31.51 Preparing to unpack .../10-libcurl4_7.81.0-1ubuntu1.32_armhf.deb ...
+#12 31.52 Unpacking libcurl4:armhf (7.81.0-1ubuntu1.32) ...
+#12 31.76 Selecting previously unselected package curl.
+#12 31.76 Preparing to unpack .../11-curl_7.81.0-1ubuntu1.32_armhf.deb ...
+#12 31.76 Unpacking curl (7.81.0-1ubuntu1.32) ...
+#12 31.94 Setting up libpsl5:armhf (0.21.0-1.2build2) ...
+#12 31.95 Setting up libbrotli1:armhf (1.0.9-2ubuntu0.1) ...
+#12 31.96 Setting up libnghttp2-14:armhf (1.43.0-1ubuntu0.5) ...
+#12 31.96 Setting up libsasl2-modules-db:armhf (2.1.27+dfsg2-3ubuntu1.4) ...
+#12 31.96 Setting up librtmp1:armhf (2.4+20151223.gitfa8646d.1-2build4) ...
+#12 31.97 Setting up libsasl2-2:armhf (2.1.27+dfsg2-3ubuntu1.4) ...
+#12 31.97 Setting up libssh-4:armhf (0.9.6-2ubuntu0.22.04.9) ...
+#12 31.97 Setting up openssl (3.0.2-0ubuntu1.31) ...
+#12 32.02 Setting up libldap-2.5-0:armhf (2.5.20+dfsg-0ubuntu0.22.04.1) ...
+#12 32.02 Setting up ca-certificates (20261130ubuntu0.22.04.1) ...
+#12 43.85 Clearing symlinks in /etc/ssl/certs...
+#12 43.94 done.
+#12 43.94 Updating certificates in /etc/ssl/certs...
+#12 62.37 112 added, 0 removed; done.
+#12 62.55 Setting up libcurl4:armhf (7.81.0-1ubuntu1.32) ...
+#12 62.55 Setting up curl (7.81.0-1ubuntu1.32) ...
+#12 62.56 Processing triggers for libc-bin (2.35-0ubuntu3.19) ...
+#12 62.69 Processing triggers for ca-certificates (20261130ubuntu0.22.04.1) ...
+#12 62.84 Updating certificates in /etc/ssl/certs...
+#12 77.36 0 added, 0 removed; done.
+#12 77.36 Running hooks in /etc/ca-certificates/update.d...
+#12 77.40 done.
+#12 DONE 77.7s
+
+#13 [ 5/15] RUN echo "[docker] apt update (jammy + PPA)..."     && apt-get update     && echo "[docker] verifying PPA index loaded..."     && if ! ls /var/lib/apt/lists/*launchpad*Packages >/dev/null 2>&1; then          echo "[docker] FATAL: ondrej PPA index missing after apt-get update";          ls -la /var/lib/apt/lists/;          exit 1;        fi     && apt-cache policy php8.3-curl | head -n 3     && echo "[docker] install nginx + gosu + php8.3 stack..."     && apt-get install -y --no-install-recommends         nginx         gosu         php8.3-fpm php8.3-cli php8.3-common php8.3-opcache         php8.3-xml php8.3-mbstring php8.3-gd php8.3-intl         php8.3-zip php8.3-bcmath php8.3-curl php8.3-mysql         php8.3-sqlite3 php8.3-bz2         bzip2 tzdata     && echo "[docker] php stack installed: $(php8.3 -v 2>&1 | head -n1)"     && rm -rf /var/lib/apt/lists/*
+#13 0.097 [docker] apt update (jammy + PPA)...
+#13 0.975 Get:1 http://ppa.launchpad.net/ondrej/php/ubuntu jammy InRelease [24.6 kB]
+#13 0.992 Get:2 http://ports.ubuntu.com/ubuntu-ports jammy InRelease [270 kB]
+#13 1.831 Get:3 http://ports.ubuntu.com/ubuntu-ports jammy-updates InRelease [128 kB]
+#13 2.037 Get:4 http://ports.ubuntu.com/ubuntu-ports jammy-backports InRelease [127 kB]
+#13 2.242 Get:5 http://ports.ubuntu.com/ubuntu-ports jammy-security InRelease [129 kB]
+#13 2.572 Get:6 http://ppa.launchpad.net/ondrej/php/ubuntu jammy/main armhf Packages [364 kB]
+#13 4.641 Get:7 http://ports.ubuntu.com/ubuntu-ports jammy/restricted armhf Packages [13.3 kB]
+#13 4.715 Get:8 http://ports.ubuntu.com/ubuntu-ports jammy/main armhf Packages [1701 kB]
+#13 5.232 Get:9 http://ports.ubuntu.com/ubuntu-ports jammy/universe armhf Packages [16.8 MB]
+#13 5.690 Get:10 http://ports.ubuntu.com/ubuntu-ports jammy/multiverse armhf Packages [199 kB]
+#13 6.826 Get:11 http://ports.ubuntu.com/ubuntu-ports jammy-updates/restricted armhf Packages [29.7 kB]
+#13 6.901 Get:12 http://ports.ubuntu.com/ubuntu-ports jammy-updates/universe armhf Packages [1332 kB]
+#13 7.010 Get:13 http://ports.ubuntu.com/ubuntu-ports jammy-updates/main armhf Packages [1967 kB]
+#13 7.141 Get:14 http://ports.ubuntu.com/ubuntu-ports jammy-updates/multiverse armhf Packages [7723 B]
+#13 8.948 Get:15 http://ports.ubuntu.com/ubuntu-ports jammy-backports/universe armhf Packages [33.7 kB]
+#13 9.024 Get:16 http://ports.ubuntu.com/ubuntu-ports jammy-backports/main armhf Packages [82.4 kB]
+#13 10.93 Get:17 http://ports.ubuntu.com/ubuntu-ports jammy-security/universe armhf Packages [1051 kB]
+#13 11.02 Get:18 http://ports.ubuntu.com/ubuntu-ports jammy-security/multiverse armhf Packages [4390 B]
+#13 11.09 Get:19 http://ports.ubuntu.com/ubuntu-ports jammy-security/main armhf Packages [1709 kB]
+#13 11.19 Get:20 http://ports.ubuntu.com/ubuntu-ports jammy-security/restricted armhf Packages [26.7 kB]
+#13 11.45 Fetched 26.0 MB in 11s (2357 kB/s)
+#13 11.45 Reading package lists...
+#13 17.95 [docker] verifying PPA index loaded...
+#13 18.00 [docker] FATAL: ondrej PPA index missing after apt-get update
+#13 18.06 total 40352
+#13 18.06 drwxr-xr-x 1 root root     4096 Dec 18 18:06 .
+#13 18.06 drwxr-xr-x 1 root root     4096 Dec 18 18:05 ..
+#13 18.06 drwxr-xr-x 2 _apt root     4096 Dec 18 18:05 auxfiles
+#13 18.06 -rw-r----- 1 root root        0 Dec 18 18:05 lock
+#13 18.06 drwx------ 2 _apt root     4096 Dec 18 18:06 partial
+#13 18.06 -rw-r--r-- 1 root root   127185 Dec 18 11:14 ports.ubuntu.com_ubuntu-ports_dists_jammy-backports_InRelease
+#13 18.06 -rw-r--r-- 1 root root   135521 Sep 21 11:05 ports.ubuntu.com_ubuntu-ports_dists_jammy-backports_main_binary-armhf_Packages.lz4
+#13 18.06 -rw-r--r-- 1 root root    53824 Sep 21 11:05 ports.ubuntu.com_ubuntu-ports_dists_jammy-backports_universe_binary-armhf_Packages.lz4
+#13 18.06 -rw-r--r-- 1 root root   128927 Dec 18 11:11 ports.ubuntu.com_ubuntu-ports_dists_jammy-security_InRelease
+#13 18.06 -rw-r--r-- 1 root root  2771953 Dec 18 03:25 ports.ubuntu.com_ubuntu-ports_dists_jammy-security_main_binary-armhf_Packages.lz4
+#13 18.06 -rw-r--r-- 1 root root     6861 Apr 21  2026 ports.ubuntu.com_ubuntu-ports_dists_jammy-security_multiverse_binary-armhf_Packages.lz4
+#13 18.06 -rw-r--r-- 1 root root    43238 Dec  3 15:40 ports.ubuntu.com_ubuntu-ports_dists_jammy-security_restricted_binary-armhf_Packages.lz4
+#13 18.06 -rw-r--r-- 1 root root  1725394 Dec 18 03:25 ports.ubuntu.com_ubuntu-ports_dists_jammy-security_universe_binary-armhf_Packages.lz4
+#13 18.06 -rw-r--r-- 1 root root   128049 Dec 18 11:14 ports.ubuntu.com_ubuntu-ports_dists_jammy-updates_InRelease
+#13 18.06 -rw-r--r-- 1 root root  3199543 Dec 18 07:15 ports.ubuntu.com_ubuntu-ports_dists_jammy-updates_main_binary-armhf_Packages.lz4
+#13 18.06 -rw-r--r-- 1 root root    12077 Apr 21  2026 ports.ubuntu.com_ubuntu-ports_dists_jammy-updates_multiverse_binary-armhf_Packages.lz4
+#13 18.06 -rw-r--r-- 1 root root    47909 Dec  2 03:55 ports.ubuntu.com_ubuntu-ports_dists_jammy-updates_restricted_binary-armhf_Packages.lz4
+#13 18.06 -rw-r--r-- 1 root root  2177098 Dec 18 07:15 ports.ubuntu.com_ubuntu-ports_dists_jammy-updates_universe_binary-armhf_Packages.lz4
+#13 18.06 -rw-r--r-- 1 root root   270087 Apr 21  2022 ports.ubuntu.com_ubuntu-ports_dists_jammy_InRelease
+#13 18.06 -rw-r--r-- 1 root root  2731265 Apr 19  2022 ports.ubuntu.com_ubuntu-ports_dists_jammy_main_binary-armhf_Packages.lz4
+#13 18.06 -rw-r--r-- 1 root root   312295 Apr 21  2022 ports.ubuntu.com_ubuntu-ports_dists_jammy_multiverse_binary-armhf_Packages.lz4
+#13 18.06 -rw-r--r-- 1 root root    20856 Apr  1  2022 ports.ubuntu.com_ubuntu-ports_dists_jammy_restricted_binary-armhf_Packages.lz4
+#13 18.06 -rw-r--r-- 1 root root 26748676 Apr 21  2022 ports.ubuntu.com_ubuntu-ports_dists_jammy_universe_binary-armhf_Packages.lz4
+#13 18.06 -rw-r--r-- 1 root root    24585 Nov 20 17:59 ppa.launchpad.net_ondrej_php_ubuntu_dists_jammy_InRelease
+#13 18.06 -rw-r--r-- 1 root root   589262 Nov 20 17:59 ppa.launchpad.net_ondrej_php_ubuntu_dists_jammy_main_binary-armhf_Packages.lz4
+#13 ERROR: process "/bin/sh -c echo \"[docker] apt update (jammy + PPA)...\"     && apt-get update     && echo \"[docker] verifying PPA index loaded...\"     && if ! ls /var/lib/apt/lists/*launchpad*Packages >/dev/null 2>&1; then          echo \"[docker] FATAL: ondrej PPA index missing after apt-get update\";          ls -la /var/lib/apt/lists/;          exit 1;        fi     && apt-cache policy php8.3-curl | head -n 3     && echo \"[docker] install nginx + gosu + php8.3 stack...\"     && apt-get install -y --no-install-recommends         nginx         gosu         php8.3-fpm php8.3-cli php8.3-common php8.3-opcache         php8.3-xml php8.3-mbstring php8.3-gd php8.3-intl         php8.3-zip php8.3-bcmath php8.3-curl php8.3-mysql         php8.3-sqlite3 php8.3-bz2         bzip2 tzdata     && echo \"[docker] php stack installed: $(php8.3 -v 2>&1 | head -n1)\"     && rm -rf /var/lib/apt/lists/*" did not complete successfully: exit code: 1
+------
+ > [ 5/15] RUN echo "[docker] apt update (jammy + PPA)..."     && apt-get update     && echo "[docker] verifying PPA index loaded..."     && if ! ls /var/lib/apt/lists/*launchpad*Packages >/dev/null 2>&1; then          echo "[docker] FATAL: ondrej PPA index missing after apt-get update";          ls -la /var/lib/apt/lists/;          exit 1;        fi     && apt-cache policy php8.3-curl | head -n 3     && echo "[docker] install nginx + gosu + php8.3 stack..."     && apt-get install -y --no-install-recommends         nginx         gosu         php8.3-fpm php8.3-cli php8.3-common php8.3-opcache         php8.3-xml php8.3-mbstring php8.3-gd php8.3-intl         php8.3-zip php8.3-bcmath php8.3-curl php8.3-mysql         php8.3-sqlite3 php8.3-bz2         bzip2 tzdata     && echo "[docker] php stack installed: $(php8.3 -v 2>&1 | head -n1)"     && rm -rf /var/lib/apt/lists/*:
+18.06 -rw-r--r-- 1 root root    12077 Apr 21  2026 ports.ubuntu.com_ubuntu-ports_dists_jammy-updates_multiverse_binary-armhf_Packages.lz4
+18.06 -rw-r--r-- 1 root root    47909 Dec  2 03:55 ports.ubuntu.com_ubuntu-ports_dists_jammy-updates_restricted_binary-armhf_Packages.lz4
+18.06 -rw-r--r-- 1 root root  2177098 Dec 18 07:15 ports.ubuntu.com_ubuntu-ports_dists_jammy-updates_universe_binary-armhf_Packages.lz4
+18.06 -rw-r--r-- 1 root root   270087 Apr 21  2022 ports.ubuntu.com_ubuntu-ports_dists_jammy_InRelease
+18.06 -rw-r--r-- 1 root root  2731265 Apr 19  2022 ports.ubuntu.com_ubuntu-ports_dists_jammy_main_binary-armhf_Packages.lz4
+18.06 -rw-r--r-- 1 root root   312295 Apr 21  2022 ports.ubuntu.com_ubuntu-ports_dists_jammy_multiverse_binary-armhf_Packages.lz4
+18.06 -rw-r--r-- 1 root root    20856 Apr  1  2022 ports.ubuntu.com_ubuntu-ports_dists_jammy_restricted_binary-armhf_Packages.lz4
+18.06 -rw-r--r-- 1 root root 26748676 Apr 21  2022 ports.ubuntu.com_ubuntu-ports_dists_jammy_universe_binary-armhf_Packages.lz4
+18.06 -rw-r--r-- 1 root root    24585 Nov 20 17:59 ppa.launchpad.net_ondrej_php_ubuntu_dists_jammy_InRelease
+18.06 -rw-r--r-- 1 root root   589262 Nov 20 17:59 ppa.launchpad.net_ondrej_php_ubuntu_dists_jammy_main_binary-armhf_Packages.lz4
+------
+
+ [33m1 warning found (use docker --debug to expand):
+[0m - FromPlatformFlagConstDisallowed: FROM --platform flag should not use constant value "linux/arm/v7" (line 36)
+Dockerfile:81
+--------------------
+  80 |     # gosu = privilege drop for `occ` (jammy universe; the su-exec analog).
+  81 | >>> RUN echo "[docker] apt update (jammy + PPA)..." \
+  82 | >>>     && apt-get update \
+  83 | >>>     && echo "[docker] verifying PPA index loaded..." \
+  84 | >>>     && if ! ls /var/lib/apt/lists/*launchpad*Packages >/dev/null 2>&1; then \
+  85 | >>>          echo "[docker] FATAL: ondrej PPA index missing after apt-get update"; \
+  86 | >>>          ls -la /var/lib/apt/lists/; \
+  87 | >>>          exit 1; \
+  88 | >>>        fi \
+  89 | >>>     && apt-cache policy php8.3-curl | head -n 3 \
+  90 | >>>     && echo "[docker] install nginx + gosu + php8.3 stack..." \
+  91 | >>>     && apt-get install -y --no-install-recommends \
+  92 | >>>         nginx \
+  93 | >>>         gosu \
+  94 | >>>         php8.3-fpm php8.3-cli php8.3-common php8.3-opcache \
+  95 | >>>         php8.3-xml php8.3-mbstring php8.3-gd php8.3-intl \
+  96 | >>>         php8.3-zip php8.3-bcmath php8.3-curl php8.3-mysql \
+  97 | >>>         php8.3-sqlite3 php8.3-bz2 \
+  98 | >>>         bzip2 tzdata \
+  99 | >>>     && echo "[docker] php stack installed: $(php8.3 -v 2>&1 | head -n1)" \
+ 100 | >>>     && rm -rf /var/lib/apt/lists/*
+ 101 |     
+--------------------
+ERROR: failed to build: failed to solve: process "/bin/sh -c echo \"[docker] apt update (jammy + PPA)...\"     && apt-get update     && echo \"[docker] verifying PPA index loaded...\"     && if ! ls /var/lib/apt/lists/*launchpad*Packages >/dev/null 2>&1; then          echo \"[docker] FATAL: ondrej PPA index missing after apt-get update\";          ls -la /var/lib/apt/lists/;          exit 1;        fi     && apt-cache policy php8.3-curl | head -n 3     && echo \"[docker] install nginx + gosu + php8.3 stack...\"     && apt-get install -y --no-install-recommends         nginx         gosu         php8.3-fpm php8.3-cli php8.3-common php8.3-opcache         php8.3-xml php8.3-mbstring php8.3-gd php8.3-intl         php8.3-zip php8.3-bcmath php8.3-curl php8.3-mysql         php8.3-sqlite3 php8.3-bz2         bzip2 tzdata     && echo \"[docker] php stack installed: $(php8.3 -v 2>&1 | head -n1)\"     && rm -rf /var/lib/apt/lists/*" did not complete successfully: exit code: 1
