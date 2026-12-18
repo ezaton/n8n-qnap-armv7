@@ -6,11 +6,15 @@
 #   - its -alpine variants no longer exist on Docker Hub
 # On ARMv7 it fails to pull or crashes instantly (error 139, no logs).
 #
-# This image builds MariaDB 11.4 from Alpine's armv7 packages (musl, which
-# loads fine on 32 KB-page kernels) with buildx, mirroring the nextcloud/
+# This image builds MariaDB from Alpine's armv7 packages (musl, which
+# loads fine on these kernels) with buildx, mirroring the nextcloud/
 # approach. Push as e.g. <hubuser>/mariadb-armv7:latest.
+#
+# ⚠️ PINNED TO alpine 3.17: on the tested QNAP, binaries from Alpine >= 3.18
+# segfault instantly (error 139, no logs) while 3.16/3.17 run fine. Alpine
+# 3.17 ships MariaDB 10.11 (supported by NextCloud).
 # =============================================================================
-FROM --platform=linux/arm/v7 alpine:3.21
+FROM --platform=linux/arm/v7 alpine:3.17
 
 RUN apk add --no-cache mariadb mariadb-client tzdata
 

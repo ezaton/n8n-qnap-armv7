@@ -99,17 +99,28 @@ $DC exec nc su-exec www-data php occ systemconfig:set background_job_mode cron
 
 ## Troubleshooting
 
-* **Error 139 with no logs on startup (SIGSEGV)** — usually one of:
-  1. **Wrong-architecture image.** Verify the pulled image is really 32-bit
+* **Error 139 with no logs on startup (SIGSEGV)** — **confirmed root cause
+  on the tested NAS: Alpine >= 3.18 binaries crash on this kernel** (3.16/3.17
+  run fine — bisect verified). The images are pinned to Alpine 3.17
+  (`php:8.3-fpm-alpine3.17`, `alpine:3.17`) for this reason. If you see 139
+  anyway, check in order:
+  1. **You pulled an image built from an unpinned/newer base.** Re-pull
+     `etzion/nextcloud-armv7:latest` (built from the pinned Dockerfile).
+     Quick sanity check that the kernel itself is fine:
+     ```bash
+     $DC run --rm alpine:3.17 sh -c 'echo OK_317'   # must print OK_317
+     $DC run --rm alpine:latest sh -c 'echo OK'     # expected: error 139
+     ```
+  2. **Wrong-architecture image.** Verify the pulled image is really 32-bit
      ARM:
      ```bash
      $DC image inspect etzion/nextcloud-armv7 --format '{{.Architecture}}'   # must print: arm
      ```
      If it prints `amd64`, rebuild with `--platform linux/arm/v7`.
-  2. **Official MariaDB image.** `mariadb:latest` has no `linux/arm/v7`
+  3. **Official MariaDB image.** `mariadb:latest` has no `linux/arm/v7`
      manifest and the `-alpine` variants are gone — on ARMv7 NAS it fails to
      pull or dies instantly with 139/no logs. Use `etzion/mariadb-armv7`.
-  3. Check what the kernel actually saw:
+  4. **Check what the kernel actually saw:**
      ```bash
      dmesg | grep -iE 'segfault|traps' | tail
      $DC inspect <container> --format '{{.State.ExitCode}} {{.State.Error}}'

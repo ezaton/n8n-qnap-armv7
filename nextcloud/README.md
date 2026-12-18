@@ -40,6 +40,31 @@ sh: error while loading shared libraries: libc.so.6:
     ELF load command address/offset not page-aligned
 ```
 
+### ⚠️ Alpine version ceiling: 3.17
+
+Not every Alpine release works on the NAS. A version bisect on the tested
+QNAP (`alpine:3.16` … `alpine:3.25.1`) found:
+
+| Alpine version | Result on QNAP |
+|---|---|
+| 3.16, 3.17 | ✅ runs |
+| **3.18 and newer** | ❌ **error 139 (SIGSEGV), no logs** |
+
+So both Dockerfiles here are **pinned to Alpine 3.17**
+(`php:8.3-fpm-alpine3.17` / `alpine:3.17`). Do not bump to `alpine:latest`
+or unpinned `php:*-alpine` tags without re-testing on the NAS:
+
+```bash
+# Re-run the bisect after any base bump:
+for v in 3.16 3.17 3.18 3.19 3.20 3.21; do
+  system-docker run --rm alpine:$v sh -c "echo OK_$v" >/dev/null 2>&1 \
+    && echo "PASS $v" || echo "FAIL $v"
+done
+```
+
+Trade-off: Alpine 3.17 is EOL upstream, so base-level security updates stop
+there. The app itself (NextCloud) is still updated via the version build-arg.
+
 ---
 
 ## What you need to install (on the machine that BUILDS the image)

@@ -9,10 +9,15 @@
 #         ELF load command address/offset not page-aligned
 #
 # Alpine / musl images DO load. This image is therefore built on Alpine/musl
-# (php:8.3-fpm-alpine) so it runs on the QNAP. Build for linux/arm/v7 with
-# buildx (see build-and-push.sh).
+# so it runs on the QNAP. Build for linux/arm/v7 with buildx (see
+# build-and-push.sh).
+#
+# ⚠️ PINNED TO alpine 3.17: on the tested QNAP, binaries from Alpine >= 3.18
+# segfault instantly (error 139, no logs) while 3.16/3.17 run fine. Do NOT
+# bump to plain php:8.3-fpm-alpine (tracks the newest Alpine) without
+# re-testing on the NAS.
 # =============================================================================
-FROM php:8.3-fpm-alpine
+FROM php:8.3-fpm-alpine3.17
 
 # ---- build-time arguments ---------------------------------------------------
 ARG NEXTCLOUD_VERSION=35.0.3
