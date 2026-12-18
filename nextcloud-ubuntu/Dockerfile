@@ -52,10 +52,19 @@ ARG CACHEBUST=0
 # network-independent. The PPA's InRelease also carries an older second
 # signature (key 14AA40EC...); apt tolerates that as long as one signature
 # verifies (apt's own integration tests confirm this behavior).
-# NOTE: https for ppa.launchpad.net works from CI; some home networks with a
-# TLS-intercepting proxy need http:// here (cert hostname mismatch).
+#
+# WHY http:// (not https://) FOR THE PPA — measured 2026-12-18:
+#   ppa.launchpad.net's TLS certificate (all three Canonical nodes,
+#   185.125.189.186/187/188) only covers the SAN "private-ppa.launchpad.net"
+#   (Let's Encrypt, issued 2026-11-23 — around when the PPA was marked
+#   deprecated). Every https client gets a HOSTNAME MISMATCH, and apt treats
+#   that as a WARNING ("Some index files failed to download ... ignored") and
+#   EXITS 0 — silently skipping the PPA index. That is exactly why the CI
+#   build failed with "Unable to locate package php8.3-*". http:// works and
+#   is safe here: apt verifies the InRelease signature (bundled key) and all
+#   .deb hashes against it, so transport tampering cannot slip anything in.
 COPY ondrej-php.gpg /usr/share/keyrings/ondrej-php.gpg
-RUN echo "deb [signed-by=/usr/share/keyrings/ondrej-php.gpg] https://ppa.launchpad.net/ondrej/php/ubuntu/ jammy main" \
+RUN echo "deb [signed-by=/usr/share/keyrings/ondrej-php.gpg] http://ppa.launchpad.net/ondrej/php/ubuntu/ jammy main" \
         > /etc/apt/sources.list.d/ondrej-php.list
 
 # ---- base tools -------------------------------------------------------------
@@ -71,6 +80,13 @@ RUN echo "[docker] cachebust=${CACHEBUST}" \
 # gosu = privilege drop for `occ` (jammy universe; the su-exec analog).
 RUN echo "[docker] apt update (jammy + PPA)..." \
     && apt-get update \
+    && echo "[docker] verifying PPA index loaded..." \
+    && if ! ls /var/lib/apt/lists/*launchpad*Packages >/dev/null 2>&1; then \
+         echo "[docker] FATAL: ondrej PPA index missing after apt-get update"; \
+         ls -la /var/lib/apt/lists/; \
+         exit 1; \
+       fi \
+    && apt-cache policy php8.3-curl | head -n 3 \
     && echo "[docker] install nginx + gosu + php8.3 stack..." \
     && apt-get install -y --no-install-recommends \
         nginx \
