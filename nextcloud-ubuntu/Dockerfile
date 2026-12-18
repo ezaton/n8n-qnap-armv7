@@ -81,7 +81,7 @@ RUN echo "[docker] cachebust=${CACHEBUST}" \
 RUN echo "[docker] apt update (jammy + PPA)..." \
     && apt-get update \
     && echo "[docker] verifying PPA index loaded..." \
-    && if ! ls /var/lib/apt/lists/*launchpad*Packages >/dev/null 2>&1; then \
+    && if ! ls /var/lib/apt/lists/*launchpad*Packages* >/dev/null 2>&1; then \
          echo "[docker] FATAL: ondrej PPA index missing after apt-get update"; \
          ls -la /var/lib/apt/lists/; \
          exit 1; \
