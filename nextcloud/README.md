@@ -62,8 +62,42 @@ for v in 3.16 3.17 3.18 3.19 3.20 3.21; do
 done
 ```
 
+#### Root cause (confirmed): ELF segment alignment vs 32 KB kernel pages
+
+QNAP builds the kernel for its 32-bit ARM models (AL314 / Cortex-A15,
+kernel 4.2.8) with a **32 KB page size** (to support >16 TB volumes on a
+32-bit system). ELF binaries declare `PT_LOAD` segment alignment, and the
+kernel maps segments at kernel-page granularity — so binaries aligned only
+to 4 KB crash at load. With musl this is a silent SIGSEGV (139, empty
+logs); with glibc it is the explicit `ELF load command ... not page-aligned`
+error.
+
+Measured directly from the Docker Hub armv7 layers (`busybox` program
+headers):
+
+| Image | `PT_LOAD` alignment | On a 32 KB kernel |
+|---|---|---|
+| `alpine:3.17` | `0x10000` (64 KB) | ✅ runs |
+| `alpine:3.18` … `3.21+` | `0x1000` (4 KB) | ❌ SIGSEGV |
+
+Alpine's build toolchain switched to 4 KB-aligned armv7 binaries in 3.18,
+so the *entire* userland (even `/bin/sh`) is affected. This is a known,
+open issue — [alpinelinux/docker-alpine#342](https://github.com/alpinelinux/docker-alpine/issues/342)
+— and matches the community compatibility table: Alpine ≤ 3.17, Debian
+bullseye, Ubuntu 22.04 and static binaries work; Alpine ≥ 3.18, Debian
+bookworm, Ubuntu 24.04 all exit 139.
+
+The real constraint is therefore **"binaries must be aligned ≥ 32 KB"**,
+not the Alpine version per se. Anything we build ourselves can satisfy it
+with `LDFLAGS=-Wl,-z,max-page-size=32768` (the same trick used for n8n's
+native modules); prebuilt apk packages from ≥ 3.18 cannot, without
+rebuilding them.
+
 Trade-off: Alpine 3.17 is EOL upstream, so base-level security updates stop
-there. The app itself (NextCloud) is still updated via the version build-arg.
+there. The app itself (NextCloud) is still updated via the version
+build-arg, and php-fpm is bound to `127.0.0.1` (not externally reachable).
+If QNAP ever fixes the kernel page size in a future QTS, the ceiling
+disappears — re-run the bisect above.
 
 ---
 

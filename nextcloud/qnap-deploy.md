@@ -100,10 +100,13 @@ $DC exec nc su-exec www-data php occ systemconfig:set background_job_mode cron
 ## Troubleshooting
 
 * **Error 139 with no logs on startup (SIGSEGV)** — **confirmed root cause
-  on the tested NAS: Alpine >= 3.18 binaries crash on this kernel** (3.16/3.17
-  run fine — bisect verified). The images are pinned to Alpine 3.17
-  (`php:8.3-fpm-alpine3.17`, `alpine:3.17`) for this reason. If you see 139
-  anyway, check in order:
+  on the tested NAS: ELF segment alignment vs the 32 KB kernel page size.**
+  QNAP's 32-bit ARM kernel uses 32 KB pages; Alpine ≥ 3.18 ships armv7
+  binaries aligned to only 4 KB, so they crash at load (Alpine ≤ 3.17 is
+  64 KB-aligned and runs — bisect + ELF-header inspection verified; see
+  README "Root cause" and alpinelinux/docker-alpine#342). The images are
+  pinned to Alpine 3.17 (`php:8.3-fpm-alpine3.17`, `alpine:3.17`) for this
+  reason. If you see 139 anyway, check in order:
   1. **You pulled an image built from an unpinned/newer base.** Re-pull
      `etzion/nextcloud-armv7:latest` (built from the pinned Dockerfile).
      Quick sanity check that the kernel itself is fine:
