@@ -111,7 +111,7 @@ if [ ! -f "${NC_ROOT}/config/config.php" ]; then
                 --database mysql \
                 --database-name "${MYSQL_DATABASE}" \
                 --database-user "${MYSQL_USER}" \
-                --database-password "${MYSQL_PASSWORD}" \
+                --database-pass "${MYSQL_PASSWORD}" \
                 --database-host "${MYSQL_HOST}" \
                 --admin-user "${NEXTCLOUD_ADMIN_USER}" \
                 --admin-pass "${NEXTCLOUD_ADMIN_PASSWORD}" \
