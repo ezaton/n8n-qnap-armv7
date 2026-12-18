@@ -11,7 +11,8 @@
 # image (no build step on the NAS).
 #
 # Deploy:
-#   mkdir -p /share/CACHEDEV1_DATA/nextcloud_data /share/CACHEDEV1_DATA/nextcloud-mariadb
+#   mkdir -p /share/CACHEDEV1_DATA/nextcloud_data /share/CACHEDEV1_DATA/nextcloud-mariadb \
+#            /share/CACHEDEV1_DATA/nextcloud_config
 #   docker compose up -d
 services:
   mariadb:
@@ -55,4 +56,10 @@ services:
       - NEXTCLOUD_ADMIN_PASSWORD=change-me
       - NEXTCLOUD_TRUSTED_DOMAINS=nc.home.local
     volumes:
+      # User files — must persist across container recreates.
       - /share/CACHEDEV1_DATA/nextcloud_data:/var/www/nextcloud/data
+      # config.php (DB credentials + passwordsalt/secret). REQUIRED: NextCloud's
+      # installer has no "already installed" guard, so a container recreate that
+      # loses config.php would meet an installed DB and the entrypoint refuses
+      # to reinstall (loud failure) rather than corrupt the instance. Persist it!
+      - /share/CACHEDEV1_DATA/nextcloud_config:/var/www/nextcloud/config

@@ -31,6 +31,11 @@ if [ -d "${DATA_DIR}" ]; then
     chown -R www-data:www-data "${DATA_DIR}" 2>/dev/null || true
 fi
 
+# Config dir: occ writes config.php here. When it comes from a host bind
+# volume it is root-owned, so www-data could not write — fix ownership.
+mkdir -p "${NC_ROOT}/config"
+chown -R www-data:www-data "${NC_ROOT}/config" 2>/dev/null || true
+
 # Run a PHP snippet / occ command as www-data.
 nc_php() { setpriv --reuid=www-data --regid=www-data --init-groups -- php8.3 "$@"; }
 
@@ -73,6 +78,28 @@ wait_for_db() {
     return 0
 }
 
+# Detect whether the configured database already holds a NextCloud install.
+# NextCloud's Setup::install() has NO "already installed" guard: it rewrites
+# config.php with fresh passwordsalt/secret, runs migrations, then fails at
+# admin creation — corrupting a live instance. The entrypoint must refuse.
+# Exit codes: 0 = installed (oc_* tables exist), 1 = fresh, 2 = DB unreachable.
+# NOTE: no single quotes inside the PHP block (sh single-quote context).
+db_is_installed() {
+    nc_php -r '
+        mysqli_report(MYSQLI_REPORT_OFF);
+        $db = getenv("MYSQL_DATABASE");
+        if (!$db) { $db = "nextcloud"; }
+        $c = @new mysqli(getenv("MYSQL_HOST"), getenv("MYSQL_USER"), getenv("MYSQL_PASSWORD"), $db, 3306);
+        if (!$c || $c->connect_error) { exit(2); }
+        $r = $c->query("SHOW TABLES");
+        if (!$r) { exit(2); }
+        while ($row = $r->fetch_row()) {
+            if (strpos($row[0], "oc_") === 0) { exit(0); }
+        }
+        exit(1);
+    ' >/dev/null 2>&1
+}
+
 # Optional unattended first-run install
 if [ ! -f "${NC_ROOT}/config/config.php" ]; then
     if [ -n "${NEXTCLOUD_ADMIN_USER:-}" ] && [ -n "${NEXTCLOUD_ADMIN_PASSWORD:-}" ]; then
@@ -104,6 +131,24 @@ if [ ! -f "${NC_ROOT}/config/config.php" ]; then
             if ! wait_for_db; then
                 echo "ERROR: MySQL/MariaDB at ${MYSQL_HOST} not reachable after 120s (last reason: ${DB_ERR:-unknown})." >&2
                 exit 1
+            fi
+
+            # Guard: refuse to re-install against a database that already holds
+            # a NextCloud instance while config.php is missing (e.g. the config
+            # volume was not mounted). Reinstalling would fail at admin
+            # creation AND overwrite nothing useful — the DB stays installed
+            # but the instance is unreachable, so fail loudly instead.
+            rc=0
+            db_is_installed || rc=$?
+            if [ "$rc" -eq 0 ]; then
+                echo "ERROR: database '${MYSQL_DATABASE}' already contains a NextCloud install," >&2
+                echo "ERROR: but ${NC_ROOT}/config/config.php is missing in this container." >&2
+                echo "ERROR: refusing to re-install (it would fail at admin creation)." >&2
+                echo "[nc-entrypoint] FIX: restore config.php into the config volume," >&2
+                echo "[nc-entrypoint] or wipe BOTH the mariadb data volume and the data volume." >&2
+                exit 1
+            elif [ "$rc" -eq 2 ]; then
+                echo "[nc-entrypoint] WARN: could not check DB install state; assuming fresh install." >&2
             fi
 
             echo "Running unattended NextCloud install as '${NEXTCLOUD_ADMIN_USER}' (MariaDB backend)..."

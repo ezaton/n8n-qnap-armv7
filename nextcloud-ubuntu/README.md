@@ -83,7 +83,8 @@ activate once this branch is merged to `main`.
 
 ```bash
 DC=/share/CACHEDEV1_DATA/.qpkg/container-station/bin/system-docker
-mkdir -p /share/CACHEDEV1_DATA/nextcloud_data /share/CACHEDEV1_DATA/nextcloud-mariadb
+mkdir -p /share/CACHEDEV1_DATA/nextcloud_data /share/CACHEDEV1_DATA/nextcloud-mariadb \
+         /share/CACHEDEV1_DATA/nextcloud_config
 $DC pull etzion/mariadb-ubuntu-armv7:latest
 $DC pull etzion/nextcloud-ubuntu-armv7:latest
 # then use docker-compose.yml in this directory (8080:80, TZ=Asia/Jerusalem)
@@ -96,9 +97,18 @@ Runtime specifics:
 - The MariaDB container keeps root on `unix_socket` auth **in addition to**
   any `MARIADB_ROOT_PASSWORD`, so the healthcheck (`mariadb-admin ping`)
   works passwordless.
+- **Persist the config volume** (`/share/CACHEDEV1_DATA/nextcloud_config` →
+  `/var/www/nextcloud/config`). `config.php` holds the DB credentials plus the
+  instance passwordsalt/secret; losing it on a container recreate is not
+  automatically recoverable. NextCloud's installer has no "already installed"
+  guard, so the entrypoint detects a database that is already installed while
+  `config.php` is missing and **fails loudly instead of reinstalling** (a
+  reinstall would fail at admin creation and corrupt the config with fresh
+  salts). Recovery then means restoring `config.php` into the volume, or
+  wiping both the MariaDB and the data volume for a fresh install.
 - Updating NextCloud: pull the newer image, recreate the container with the
-  same data volume — the entrypoint detects the version diff and runs
-  `occ upgrade` automatically.
+  same data **and config** volumes — the entrypoint detects the version diff
+  and runs `occ upgrade` automatically.
 
 ## Layout
 
