@@ -13,7 +13,7 @@
 #     trixie is therefore REJECTED.
 #   * ubuntu:22.04 is a frozen release with one uniform toolchain: measured
 #     732 ELFs in the base image and 218/218 packages across the full MariaDB
-#     10.6 + PHP 8.3 + nginx + gosu closures are 64 KB-aligned (0 broken).
+#     10.6 + PHP 8.3 + nginx closures are 64 KB-aligned (0 broken).
 #     It matches the community compatibility table (laroy-sh/qnap-32k-containers:
 #     ubuntu:22.04 = works on QTS 5.2.9 / kernel 4.2.8).
 #   * jammy security updates: standard support until 2027-04, Ubuntu Pro ESM
@@ -77,7 +77,10 @@ RUN echo "[docker] cachebust=${CACHEBUST}" \
     && rm -rf /var/lib/apt/lists/*
 
 # ---- system + PHP 8.3 stack (prebuilt armhf packages; no compilation) -------
-# gosu = privilege drop for `occ` (jammy universe; the su-exec analog).
+# Privilege drop for `occ` uses setpriv from util-linux — already Essential in
+# the base image (C binary). gosu is deliberately NOT installed: it is written
+# in Go and the Go runtime panics on this NAS's 32 KB-page kernel
+# ("panic: unaligned 64-bit atomic operation" in syscall.Setgroups).
 RUN echo "[docker] apt update (jammy + PPA)..." \
     && apt-get update \
     && echo "[docker] verifying PPA index loaded..." \
@@ -87,10 +90,9 @@ RUN echo "[docker] apt update (jammy + PPA)..." \
          exit 1; \
        fi \
     && apt-cache policy php8.3-curl | head -n 3 \
-    && echo "[docker] install nginx + gosu + php8.3 stack..." \
+    && echo "[docker] install nginx + php8.3 stack..." \
     && apt-get install -y --no-install-recommends \
         nginx \
-        gosu \
         php8.3-fpm php8.3-cli php8.3-common php8.3-opcache \
         php8.3-xml php8.3-mbstring php8.3-gd php8.3-intl \
         php8.3-zip php8.3-bcmath php8.3-curl php8.3-mysql \

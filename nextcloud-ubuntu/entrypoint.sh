@@ -10,8 +10,11 @@
 #   MYSQL_DATABASE / MYSQL_USER / MYSQL_PASSWORD for an external MariaDB
 #   backend (see docker-compose.yml).
 #
-# Privilege drop uses gosu (Debian analog of Alpine's su-exec): it just
-# setuid/setgid + exec, with no PAM/shell quirks.
+# Privilege drop uses setpriv (util-linux, written in C). gosu was used before,
+# but gosu is written in Go and the Go runtime PANICS on this NAS's 32 KB-page
+# kernel ("panic: unaligned 64-bit atomic operation" during syscall.Setgroups).
+# setpriv --reuid/--regid/--init-groups gives the same semantics: setgid,
+# setgroups from the user database, setuid, then exec — no PAM/shell quirks.
 set -e
 
 # Phase logging: makes startup diagnosable even when the container dies.
@@ -29,7 +32,7 @@ if [ -d "${DATA_DIR}" ]; then
 fi
 
 # Run a PHP snippet / occ command as www-data.
-nc_php() { gosu www-data php8.3 "$@"; }
+nc_php() { setpriv --reuid=www-data --regid=www-data --init-groups -- php8.3 "$@"; }
 
 # One-shot DB connectivity probe (runs as www-data). PHP 8's mysqli throws on
 # connection failure by default, which hides the reason; MYSQLI_REPORT_OFF makes

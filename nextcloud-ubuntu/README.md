@@ -23,7 +23,15 @@ dependency closures, not a curated subset):
 | Alpine >= 3.18 | 4 KB-aligned | **error 139** |
 | Debian bookworm / Ubuntu 24.04 | 4 KB-aligned | **error 139** |
 | Debian trixie | base image itself: 6 broken ELFs (`find`, `xargs`, `libacl`, `libbsd`, `libdb-5.3`, `libgmp`); closures: 23/196 packages broken (`libacl1`→sed/php-fpm, `libargon2-1`→php, `libaio1t64`→mariadbd, `libreadline8t64`→client, `libgmp10`, gd chain) | **rejected** — no rescue in trixie-updates/security |
-| **Ubuntu 22.04 jammy** | base image: 732 ELFs, **0 broken**; closures: **218/218 packages clean** (MariaDB 10.6, PHP 8.3 via ondrej PPA, nginx, gosu, curl); ondrej PPA signing key bundled in the repo (`ondrej-php.gpg`) so no keyserver/gnupg dependency at build time | **works — measured** |
+| **Ubuntu 22.04 jammy** | base image: 732 ELFs, **0 broken**; closures: **218/218 packages clean** (MariaDB 10.6, PHP 8.3 via ondrej PPA, nginx, curl); ondrej PPA signing key bundled in the repo (`ondrej-php.gpg`) so no keyserver/gnupg dependency at build time | **works — measured** |
+
+**Runtime constraint beyond ELF alignment:** gosu (the previous privilege-drop
+tool) is written in Go, and the Go runtime itself panics on this 32 KB-page
+kernel (`panic: unaligned 64-bit atomic operation` during `syscall.Setgroups` —
+second manifestation of the same kernel incompatibility that causes error 139).
+The images therefore use **setpriv** from util-linux instead: a C binary,
+`Essential` in the jammy base (no extra install), with equivalent semantics
+(`--reuid` / `--regid` / `--init-groups`). Neither image ships any Go binary.
 
 Why trixie failed despite `TRIXIE_OK`: the earlier check only measured a
 curated subset (bash/ld/libc). Trixie mixes toolchains — packages rebuilt for
@@ -96,7 +104,7 @@ Runtime specifics:
 
 ```
 nextcloud-ubuntu/
-  Dockerfile           ubuntu:22.04 + ondrej PPA php8.3 + nginx + gosu + NextCloud
+  Dockerfile           ubuntu:22.04 + ondrej PPA php8.3 + nginx + NextCloud (privdrop via setpriv)
   entrypoint.sh        dash; php-fpm8.3 + nginx; unattended install / occ upgrade
   nginx.conf           :80 site, fastcgi to 127.0.0.1:9000
   docker-compose.yml   NextCloud + MariaDB deploy reference
