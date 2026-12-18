@@ -33,8 +33,11 @@ RUN apk add --no-cache \
 
 # ---- PHP extensions NextCloud requires --------------------------------------
 # Install dev libs needed to COMPILE some extensions, remove them afterwards.
+# NOTE: no php83-dev here — Alpine 3.17 has no php83 packages (php83 arrived
+# in Alpine 3.19). It is not needed: docker-php-ext-install compiles the
+# extensions against the PHP source bundled in the official php image
+# (/usr/src/php), which provides phpize + headers itself.
 RUN apk add --no-cache --virtual .build-deps \
-        php83-dev \
         g++ \
         make \
         freetype-dev \
