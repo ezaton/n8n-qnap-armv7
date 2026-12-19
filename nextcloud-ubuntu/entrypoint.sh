@@ -5,7 +5,8 @@
 # Optional unattended setup (skipped if NextCloud config already exists):
 #   NEXTCLOUD_ADMIN_USER      admin username
 #   NEXTCLOUD_ADMIN_PASSWORD  admin password
-#   NEXTCLOUD_TRUSTED_DOMAINS comma-separated hostnames/IPs
+#   NEXTCLOUD_TRUSTED_DOMAINS comma-separated hostnames/IPs (applied on
+#                             every start, so compose changes take effect)
 #   Uses SQLite (default). Set DB_TYPE=mysql (or mariadb) plus MYSQL_HOST /
 #   MYSQL_DATABASE / MYSQL_USER / MYSQL_PASSWORD for an external MariaDB
 #   backend (see docker-compose.yml).
@@ -176,20 +177,30 @@ if [ ! -f "${NC_ROOT}/config/config.php" ]; then
                 exit 1
             fi
         fi
-        if [ -n "${NEXTCLOUD_TRUSTED_DOMAINS:-}" ]; then
-            n=0
-            OLDIFS="$IFS"; IFS=','
-            for d in ${NEXTCLOUD_TRUSTED_DOMAINS}; do
-                nc_php occ config:system:set trusted_domains "${n}" \
-                    --value "${d}" \
-                    || echo "[nc-entrypoint] WARN: failed to set trusted_domains '${d}'" >&2
-                n=$((n + 1))
-            done
-            IFS="$OLDIFS"
-        fi
     else
         echo "No NEXTCLOUD_ADMIN_* set -> NextCloud setup wizard runs on first browser load."
     fi
+fi
+
+# Trusted domains — applied on EVERY start (not just the first run), so editing
+# NEXTCLOUD_TRUSTED_DOMAINS in compose + recreating the container updates the
+# list. Comma-separated; each entry is a hostname or IP exactly as the browser
+# sends it: NO scheme, NO path. Ports are stripped by NextCloud's matcher
+# (lib/private/Security/TrustedDomainHelper.php), so store them WITHOUT a port.
+# Wildcards (*) are allowed (e.g. *.example.com); localhost is always trusted.
+# Note: entries beyond the current count are NOT removed — manage leftovers
+# with: occ config:system:delete trusted_domains <index>.
+if [ -n "${NEXTCLOUD_TRUSTED_DOMAINS:-}" ]; then
+    echo "[nc-entrypoint] applying trusted_domains ..."
+    n=0
+    OLDIFS="$IFS"; IFS=','
+    for d in ${NEXTCLOUD_TRUSTED_DOMAINS}; do
+        nc_php occ config:system:set trusted_domains "${n}" \
+            --value "${d}" \
+            || echo "[nc-entrypoint] WARN: failed to set trusted_domains '${d}'" >&2
+        n=$((n + 1))
+    done
+    IFS="$OLDIFS"
 fi
 
 # ---- Upgrade an existing install when the image ships newer code ------------
