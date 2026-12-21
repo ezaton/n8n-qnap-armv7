@@ -14,7 +14,7 @@ ARG BASE_IMAGE=docker.io/etzion/nextcloud-base-armv7:latest
 FROM ${BASE_IMAGE}
 
 # ---- build-time arguments ---------------------------------------------------
-ARG NEXTCLOUD_VERSION=35.0.3
+ARG NEXTCLOUD_VERSION=35.0.4
 ARG NEXTCLOUD_URL="https://download.nextcloud.com/server/releases/nextcloud-${NEXTCLOUD_VERSION}.tar.bz2"
 ARG TZ=UTC
 ENV TZ=${TZ}
